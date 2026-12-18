@@ -30,6 +30,12 @@
         <button @click="toggleMute()" title="Alternar som" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors text-xs font-bold flex items-center gap-1.5">
           <span x-text="muted ? '🔇' : '🔊'"></span>
         </button>
+        <form method="POST" action="{{ route('logout') }}">
+          @csrf
+          <button type="submit" class="px-3 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-700 text-white text-xs font-bold transition-colors">
+            Sair
+          </button>
+        </form>
       </div>
     </div>
   </header>
@@ -330,6 +336,38 @@
             </template>
           </div>
         </div>
+
+        <!-- Família & Contas dos Pais -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900">Família & Acesso dos Pais</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form @submit.prevent="saveChildName()" class="flex gap-2">
+              <input x-model="childNameForm" placeholder="Nome do filho" required class="flex-1 px-3 py-1.5 rounded-xl border bg-white text-xs" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Salvar Nome</button>
+            </form>
+
+            <form @submit.prevent="savePassword()" class="flex gap-2">
+              <input x-model="newPassword" type="password" minlength="6" placeholder="Nova senha (mín. 6)" required class="flex-1 px-3 py-1.5 rounded-xl border bg-white text-xs" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Alterar Senha</button>
+            </form>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 space-y-2">
+            <p class="text-xs font-bold text-slate-700">Cadastrar outro responsável (Pais):</p>
+            <form @submit.prevent="addParent()" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input x-model="parentForm.name" placeholder="Nome" required class="px-3 py-1.5 rounded-xl border bg-white text-xs" />
+              <input x-model="parentForm.email" type="email" placeholder="E-mail" required class="px-3 py-1.5 rounded-xl border bg-white text-xs" />
+              <input x-model="parentForm.password" type="password" minlength="6" placeholder="Senha" required class="px-3 py-1.5 rounded-xl border bg-white text-xs" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Adicionar Responsável</button>
+            </form>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <template x-for="p in (state.parents || [])" :key="p.id">
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700" x-text="`🛡️ ${p.name} (${p.email})`"></span>
+              </template>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -362,6 +400,9 @@ function paisApp(initial) {
     rwForm: { id: null, emoji: '🎁', title: '', duration_minutes: 30 },
     tkForm: { id: null, emoji: '⭐', title: '', type: 'obligation', period: 'morning', points: 2 },
     infForm: { id: null, emoji: '⚠️', title: '', points_penalty: 2 },
+    childNameForm: initial.child_name || 'Lucas',
+    newPassword: '',
+    parentForm: { name: '', email: '', password: '' },
 
     init() {
       this.syncTimerFromState();
@@ -372,7 +413,7 @@ function paisApp(initial) {
     async refresh() {
       try {
         const qs = this.ledgerDate ? `?ledger_date=${encodeURIComponent(this.ledgerDate)}` : '';
-        const res = await fetch(`/api/state${qs}`, { headers: { 'Accept': 'application/json' } });
+        const res = await fetch(`/api/pais/state${qs}`, { headers: { 'Accept': 'application/json' } });
         if (res.ok) {
           this.state = await res.json();
           this.syncTimerFromState();
@@ -578,6 +619,31 @@ function paisApp(initial) {
 
     async deleteInfraction(i) {
       this.state = await window.apiRequest(`/api/pais/infractions/${i.id}`, 'DELETE');
+    },
+
+    async saveChildName() {
+      this.state = await window.apiRequest('/api/pais/settings/child-name', 'POST', { child_name: this.childNameForm });
+      window.showToast('Nome atualizado!', 'success');
+    },
+
+    async savePassword() {
+      try {
+        await window.apiRequest('/api/pais/settings/password', 'POST', { password: this.newPassword });
+        this.newPassword = '';
+        window.showToast('Senha atualizada com sucesso!', 'success');
+      } catch (e) {
+        window.showToast(e.message, 'danger');
+      }
+    },
+
+    async addParent() {
+      try {
+        this.state = await window.apiRequest('/api/pais/parents', 'POST', this.parentForm);
+        this.parentForm = { name: '', email: '', password: '' };
+        window.showToast('Novo responsável cadastrado!', 'success');
+      } catch (e) {
+        window.showToast(e.message, 'danger');
+      }
     },
   };
 }

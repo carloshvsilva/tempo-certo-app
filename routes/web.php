@@ -1,46 +1,69 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TimeBankController;
+use App\Http\Middleware\EnsureParent;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [TimeBankController::class, 'home'])->name('home');
-Route::get('/pais', [TimeBankController::class, 'pais'])->name('pais');
+Route::get('/', function (Request $request) {
+    if ($request->user()?->isParent()) {
+        return redirect()->route('pais');
+    }
+
+    return redirect()->route('filho');
+})->name('home');
+
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
 Route::get('/filho', [TimeBankController::class, 'filho'])->name('filho');
 
-Route::prefix('api')->group(function () {
-    Route::get('/state', [TimeBankController::class, 'state']);
+Route::prefix('api/filho')->group(function () {
+    Route::get('/state', [TimeBankController::class, 'filhoState']);
+    Route::post('/tasks/{task}/done', [TimeBankController::class, 'childMarkTaskDone']);
+    Route::post('/rewards/{reward}/redeem', [TimeBankController::class, 'childRedeemReward']);
+});
 
-    Route::post('/filho/tasks/{task}/done', [TimeBankController::class, 'childMarkTaskDone']);
-    Route::post('/filho/rewards/{reward}/redeem', [TimeBankController::class, 'childRedeemReward']);
+Route::middleware(['auth', EnsureParent::class])->group(function () {
+    Route::get('/pais', [TimeBankController::class, 'pais'])->name('pais');
 
-    Route::post('/pais/period', [TimeBankController::class, 'setSimulatedPeriod']);
-    Route::post('/pais/tasks/{task}/approve', [TimeBankController::class, 'parentApproveTask']);
-    Route::post('/pais/tasks/{task}/dismiss', [TimeBankController::class, 'parentToggleDismissTask']);
-    Route::post('/pais/periods/{period}/dismiss', [TimeBankController::class, 'parentDismissPeriod']);
-    Route::post('/pais/infractions/{infraction}/apply', [TimeBankController::class, 'parentApplyInfraction']);
-    Route::post('/pais/adjust', [TimeBankController::class, 'parentManualAdjust']);
+    Route::prefix('api/pais')->group(function () {
+        Route::get('/state', [TimeBankController::class, 'paisState']);
+        Route::post('/period', [TimeBankController::class, 'setSimulatedPeriod']);
+        Route::post('/tasks/{task}/approve', [TimeBankController::class, 'parentApproveTask']);
+        Route::post('/tasks/{task}/dismiss', [TimeBankController::class, 'parentToggleDismissTask']);
+        Route::post('/periods/{period}/dismiss', [TimeBankController::class, 'parentDismissPeriod']);
+        Route::post('/infractions/{infraction}/apply', [TimeBankController::class, 'parentApplyInfraction']);
+        Route::post('/adjust', [TimeBankController::class, 'parentManualAdjust']);
 
-    Route::post('/pais/timer/pause', [TimeBankController::class, 'pauseTimer']);
-    Route::post('/pais/timer/resume', [TimeBankController::class, 'resumeTimer']);
-    Route::post('/pais/timer/minus-one', [TimeBankController::class, 'minusOneMinuteTimer']);
-    Route::post('/pais/timer/stop', [TimeBankController::class, 'stopTimer']);
+        Route::post('/timer/pause', [TimeBankController::class, 'pauseTimer']);
+        Route::post('/timer/resume', [TimeBankController::class, 'resumeTimer']);
+        Route::post('/timer/minus-one', [TimeBankController::class, 'minusOneMinuteTimer']);
+        Route::post('/timer/stop', [TimeBankController::class, 'stopTimer']);
 
-    Route::post('/pais/currencies', [TimeBankController::class, 'storeCurrency']);
-    Route::put('/pais/currencies/{currency}', [TimeBankController::class, 'updateCurrency']);
-    Route::post('/pais/currencies/{currency}/activate', [TimeBankController::class, 'activateCurrency']);
+        Route::post('/currencies', [TimeBankController::class, 'storeCurrency']);
+        Route::put('/currencies/{currency}', [TimeBankController::class, 'updateCurrency']);
+        Route::post('/currencies/{currency}/activate', [TimeBankController::class, 'activateCurrency']);
 
-    Route::post('/pais/rewards', [TimeBankController::class, 'storeReward']);
-    Route::put('/pais/rewards/{reward}', [TimeBankController::class, 'updateReward']);
-    Route::post('/pais/rewards/{reward}/toggle', [TimeBankController::class, 'toggleReward']);
-    Route::delete('/pais/rewards/{reward}', [TimeBankController::class, 'destroyReward']);
+        Route::post('/rewards', [TimeBankController::class, 'storeReward']);
+        Route::put('/rewards/{reward}', [TimeBankController::class, 'updateReward']);
+        Route::post('/rewards/{reward}/toggle', [TimeBankController::class, 'toggleReward']);
+        Route::delete('/rewards/{reward}', [TimeBankController::class, 'destroyReward']);
 
-    Route::post('/pais/tasks', [TimeBankController::class, 'storeTask']);
-    Route::put('/pais/tasks/{task}', [TimeBankController::class, 'updateTask']);
-    Route::post('/pais/tasks/{task}/toggle', [TimeBankController::class, 'toggleTask']);
-    Route::delete('/pais/tasks/{task}', [TimeBankController::class, 'destroyTask']);
+        Route::post('/tasks', [TimeBankController::class, 'storeTask']);
+        Route::put('/tasks/{task}', [TimeBankController::class, 'updateTask']);
+        Route::post('/tasks/{task}/toggle', [TimeBankController::class, 'toggleTask']);
+        Route::delete('/tasks/{task}', [TimeBankController::class, 'destroyTask']);
 
-    Route::post('/pais/infractions', [TimeBankController::class, 'storeInfraction']);
-    Route::put('/pais/infractions/{infraction}', [TimeBankController::class, 'updateInfraction']);
-    Route::post('/pais/infractions/{infraction}/toggle', [TimeBankController::class, 'toggleInfraction']);
-    Route::delete('/pais/infractions/{infraction}', [TimeBankController::class, 'destroyInfraction']);
+        Route::post('/infractions', [TimeBankController::class, 'storeInfraction']);
+        Route::put('/infractions/{infraction}', [TimeBankController::class, 'updateInfraction']);
+        Route::post('/infractions/{infraction}/toggle', [TimeBankController::class, 'toggleInfraction']);
+        Route::delete('/infractions/{infraction}', [TimeBankController::class, 'destroyInfraction']);
+
+        Route::post('/parents', [TimeBankController::class, 'storeParent']);
+        Route::post('/settings/child-name', [TimeBankController::class, 'updateChildName']);
+        Route::post('/settings/password', [TimeBankController::class, 'updatePassword']);
+    });
 });

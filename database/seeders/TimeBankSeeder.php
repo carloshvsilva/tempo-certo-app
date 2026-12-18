@@ -9,12 +9,23 @@ use App\Models\LedgerEntry;
 use App\Models\Reward;
 use App\Models\Task;
 use App\Models\TaskDailyLog;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class TimeBankSeeder extends Seeder
 {
     public function run(): void
     {
+        if (!User::query()->where('role', 'parent')->exists()) {
+            User::query()->create([
+                'name' => 'Pais',
+                'email' => 'pais@tempocerto.app',
+                'role' => 'parent',
+                'password' => Hash::make('123456'),
+            ]);
+        }
+
         if (Currency::query()->exists()) {
             return;
         }

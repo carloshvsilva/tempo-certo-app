@@ -598,6 +598,68 @@ class TimeBankService
         });
     }
 
+    public function getChildStatePayload(): array
+    {
+        $currency = $this->getActiveCurrency();
+        $balanceMinutes = $this->getBalanceMinutes();
+        $balancePoints = $this->minutesToPoints($balanceMinutes, $currency);
+        $periodInfo = $this->getCurrentPeriodInfo();
+        $tasks = $this->getTasksWithTodayStatus();
+        $blocking = $this->getBlockingTasks();
+        $timer = $this->getActiveTimer();
+
+        $ledger = LedgerEntry::query()
+            ->latest('id')
+            ->limit(15)
+            ->get()
+            ->map(fn (LedgerEntry $e) => [
+                'id' => $e->id,
+                'entry_type' => $e->entry_type,
+                'short_label' => $e->short_label,
+                'description' => $e->description,
+                'emoji' => $e->emoji,
+                'amount_points' => (float) $e->amount_points,
+                'total_minutes' => (int) $e->total_minutes,
+                'currency_name_snapshot' => $e->currency_name_snapshot,
+                'currency_plural_snapshot' => $e->currency_plural_snapshot ?: $e->currency_name_snapshot,
+                'currency_emoji_snapshot' => $e->currency_emoji_snapshot,
+                'minutes_per_unit_snapshot' => (int) $e->minutes_per_unit_snapshot,
+                'time' => $e->created_at?->format('H:i') ?? '',
+            ]);
+
+        return [
+            'child_name' => $this->getChildName(),
+            'period_info' => $periodInfo,
+            'balance_minutes' => $balanceMinutes,
+            'balance_points' => $balancePoints,
+            'is_negative' => $balanceMinutes < 0,
+            'is_locked' => $balanceMinutes < 0 || $blocking->isNotEmpty(),
+            'active_currency' => [
+                'id' => $currency->id,
+                'name' => $currency->name,
+                'plural' => $currency->plural ?: $currency->name,
+                'emoji' => $currency->emoji,
+                'minutes_per_unit' => $currency->minutes_per_unit,
+            ],
+            'tasks' => $tasks,
+            'blocking_tasks' => $blocking,
+            'rewards' => Reward::query()->where('is_active', true)->orderBy('id')->get(),
+            'timer' => $timer ? [
+                'id' => $timer->id,
+                'label' => $timer->label,
+                'emoji' => $timer->emoji,
+                'duration_minutes' => $timer->duration_minutes,
+                'total_seconds' => $timer->duration_minutes * 60,
+                'remaining_seconds' => $timer->remainingSeconds(),
+                'status' => $timer->status,
+                'started_at' => $timer->started_at?->toIso8601String(),
+                'ends_at' => $timer->ends_at?->toIso8601String(),
+            ] : null,
+            'ledger' => $ledger,
+            'server_now' => now()->toIso8601String(),
+        ];
+    }
+
     public function getStatePayload(?string $ledgerDate = null): array
     {
         $currency = $this->getActiveCurrency();
@@ -650,6 +712,7 @@ class TimeBankService
             'blocking_tasks' => $blocking,
             'rewards' => Reward::query()->orderBy('id')->get(),
             'infractions' => Infraction::query()->orderBy('id')->get(),
+            'parents' => \App\Models\User::query()->where('role', 'parent')->orderBy('id')->get(['id', 'name', 'email']),
             'timer' => $timer ? [
                 'id' => $timer->id,
                 'label' => $timer->label,

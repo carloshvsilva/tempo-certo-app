@@ -24,9 +24,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <a href="{{ route('pais') }}" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-colors">
-          🛡️ Pais
-        </a>
         <button @click="toggleMute()" title="Alternar som e voz" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors text-xs font-bold flex items-center gap-1.5">
           <span x-text="muted ? '🔇' : '🔊'"></span>
           <span class="hidden sm:inline" x-text="muted ? 'Silenciado' : 'Som + Voz'"></span>
@@ -263,7 +260,7 @@ function filhoApp(initial) {
 
     async refresh() {
       try {
-        const res = await fetch('/api/state', { headers: { 'Accept': 'application/json' } });
+        const res = await fetch('/api/filho/state', { headers: { 'Accept': 'application/json' } });
         if (res.ok) {
           this.state = await res.json();
           this.syncTimerFromState();

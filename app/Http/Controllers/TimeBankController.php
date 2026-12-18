@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AppSetting;
 use App\Models\Currency;
 use App\Models\Infraction;
 use App\Models\Reward;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\TimeBankService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -16,13 +19,6 @@ class TimeBankController extends Controller
 {
     public function __construct(private readonly TimeBankService $service)
     {
-    }
-
-    public function home(): View
-    {
-        return view('home', [
-            'initialState' => $this->service->getStatePayload(),
-        ]);
     }
 
     public function pais(): View
@@ -35,22 +31,25 @@ class TimeBankController extends Controller
     public function filho(): View
     {
         return view('filho', [
-            'initialState' => $this->service->getStatePayload(),
+            'initialState' => $this->service->getChildStatePayload(),
         ]);
     }
 
-    public function state(Request $request): JsonResponse
+    public function filhoState(): JsonResponse
     {
-        $ledgerDate = $request->query('ledger_date');
+        return response()->json($this->service->getChildStatePayload());
+    }
 
-        return response()->json($this->service->getStatePayload($ledgerDate));
+    public function paisState(Request $request): JsonResponse
+    {
+        return response()->json($this->service->getStatePayload($request->query('ledger_date')));
     }
 
     public function childMarkTaskDone(Task $task): JsonResponse
     {
         $this->service->childMarkTaskDone($task);
 
-        return response()->json($this->service->getStatePayload());
+        return response()->json($this->service->getChildStatePayload());
     }
 
     public function childRedeemReward(Reward $reward): JsonResponse
@@ -61,7 +60,7 @@ class TimeBankController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json($this->service->getStatePayload());
+        return response()->json($this->service->getChildStatePayload());
     }
 
     public function setSimulatedPeriod(Request $request): JsonResponse
@@ -75,24 +74,24 @@ class TimeBankController extends Controller
         return response()->json($this->service->getStatePayload());
     }
 
-    public function parentApproveTask(Task $task): JsonResponse
+    public function parentApproveTask(Request $request, Task $task): JsonResponse
     {
-        $this->service->parentApproveTask($task);
+        $this->service->parentApproveTask($task, $request->user()?->id);
 
         return response()->json($this->service->getStatePayload());
     }
 
-    public function parentToggleDismissTask(Task $task): JsonResponse
+    public function parentToggleDismissTask(Request $request, Task $task): JsonResponse
     {
-        $this->service->parentToggleDismissTask($task);
+        $this->service->parentToggleDismissTask($task, $request->user()?->id);
 
         return response()->json($this->service->getStatePayload());
     }
 
-    public function parentDismissPeriod(string $period): JsonResponse
+    public function parentDismissPeriod(Request $request, string $period): JsonResponse
     {
         try {
-            $this->service->parentDismissPeriod($period);
+            $this->service->parentDismissPeriod($period, $request->user()?->id);
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -100,9 +99,9 @@ class TimeBankController extends Controller
         return response()->json($this->service->getStatePayload());
     }
 
-    public function parentApplyInfraction(Infraction $infraction): JsonResponse
+    public function parentApplyInfraction(Request $request, Infraction $infraction): JsonResponse
     {
-        $this->service->parentApplyInfraction($infraction);
+        $this->service->parentApplyInfraction($infraction, $request->user()?->id);
 
         return response()->json($this->service->getStatePayload());
     }
@@ -114,7 +113,7 @@ class TimeBankController extends Controller
             'sign' => ['required', 'in:1,-1'],
         ]);
 
-        $this->service->parentManualAdjust((float) $data['points'], (int) $data['sign']);
+        $this->service->parentManualAdjust((float) $data['points'], (int) $data['sign'], $request->user()?->id);
 
         return response()->json($this->service->getStatePayload());
     }
@@ -358,5 +357,47 @@ class TimeBankController extends Controller
         $infraction->delete();
 
         return response()->json($this->service->getStatePayload());
+    }
+
+    public function storeParent(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+        ]);
+
+        User::query()->create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'role' => 'parent',
+            'password' => Hash::make($data['password']),
+        ]);
+
+        return response()->json($this->service->getStatePayload());
+    }
+
+    public function updateChildName(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'child_name' => ['required', 'string', 'max:60'],
+        ]);
+
+        AppSetting::setValue('child_name', $data['child_name']);
+
+        return response()->json($this->service->getStatePayload());
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:6'],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($data['password']),
+        ]);
+
+        return response()->json(['message' => 'Senha atualizada com sucesso.']);
     }
 }

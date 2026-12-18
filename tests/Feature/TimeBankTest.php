@@ -26,12 +26,30 @@ class TimeBankTest extends TestCase
         $this->service = app(TimeBankService::class);
     }
 
-    public function test_routes_render_successfully(): void
+    public function test_routes_and_access_control(): void
     {
-        $this->get('/')->assertOk()->assertSee('Tempo Certo App');
+        $this->get('/')->assertRedirect('/filho');
+        $this->get('/filho')->assertOk()->assertSee('Visão do Filho')->assertDontSee('/pais');
+        $this->getJson('/api/filho/state')->assertOk()->assertJsonPath('balance_minutes', 30);
+
+        // Unauthenticated cannot access /pais or /api/pais/*
+        $this->get('/pais')->assertRedirect('/login');
+        $this->getJson('/api/pais/state')->assertUnauthorized();
+        $this->postJson('/api/pais/tasks/1/approve')->assertUnauthorized();
+
+        // Non-parent user cannot access /pais or /api/pais/*
+        $childUser = \App\Models\User::factory()->create(['role' => 'child']);
+        $this->actingAs($childUser)->get('/pais')->assertRedirect('/login');
+        $this->actingAs($childUser)->getJson('/api/pais/state')->assertForbidden();
+
+        // Parent login and access
+        $this->post('/login', [
+            'email' => 'pais@tempocerto.app',
+            'password' => '123456',
+        ])->assertRedirect('/pais');
+
         $this->get('/pais')->assertOk()->assertSee('Visão dos Pais');
-        $this->get('/filho')->assertOk()->assertSee('Visão do Filho');
-        $this->getJson('/api/state')->assertOk()->assertJsonPath('balance_minutes', 30);
+        $this->getJson('/api/pais/state')->assertOk()->assertJsonPath('balance_minutes', 30);
     }
 
     public function test_currency_switch_preserves_minutes_and_historical_snapshots(): void
