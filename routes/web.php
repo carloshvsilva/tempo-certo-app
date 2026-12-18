@@ -64,6 +64,7 @@ Route::middleware(['auth', EnsureParent::class])->group(function () {
 
         Route::post('/parents', [TimeBankController::class, 'storeParent']);
         Route::post('/settings/child-name', [TimeBankController::class, 'updateChildName']);
+        Route::post('/settings/daily-max-reward', [TimeBankController::class, 'updateDailyMaxReward']);
         Route::post('/settings/password', [TimeBankController::class, 'updatePassword']);
     });
 });

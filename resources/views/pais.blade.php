@@ -58,6 +58,10 @@
             </div>
             <span class="text-base font-black" :class="state.is_negative ? 'text-rose-400' : 'text-emerald-400'"
               x-text="`${window.formatNum(state.balance_points)} ${state.active_currency.emoji} ${currencyLabel(state.balance_points)} (${state.balance_minutes} min)`"></span>
+            <template x-if="state.daily_max_reward_minutes > 0">
+              <div class="text-[10px] font-bold text-violet-300 mt-0.5"
+                x-text="`⏱️ Recompensas hoje: ${state.used_reward_minutes_today} / ${state.daily_max_reward_minutes} min`"></div>
+            </template>
           </div>
         </div>
         <div class="flex gap-1">
@@ -258,7 +262,15 @@
 
         <!-- CRUD Recompensas -->
         <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-          <h3 class="text-sm font-extrabold text-slate-900">CRUD de Recompensas (com Emoji)</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">CRUD de Recompensas (com Emoji)</h3>
+            <form @submit.prevent="saveDailyMaxReward()" class="flex items-center gap-1.5 bg-violet-50 border border-violet-200 rounded-xl px-2.5 py-1.5">
+              <label class="text-[11px] font-bold text-violet-950 whitespace-nowrap">Limite diário (min):</label>
+              <input x-model="dailyMaxRewardForm" type="number" min="0" max="1440" placeholder="0 = livre" class="w-16 px-2 py-1 rounded-lg border border-violet-200 bg-white text-xs text-center font-bold" />
+              <button type="submit" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-bold">Salvar</button>
+              <span class="text-[10px] text-violet-700 hidden sm:inline">(0 = sem limite)</span>
+            </form>
+          </div>
           <form @submit.prevent="submitReward()" class="flex flex-wrap gap-2">
             <input x-model="rwForm.emoji" placeholder="Emoji" class="w-14 px-2 py-1.5 rounded-xl border text-base text-center" />
             <input x-model="rwForm.title" placeholder="Nome" required class="flex-1 min-w-[120px] px-3 py-1.5 rounded-xl border text-xs" />
@@ -401,6 +413,7 @@ function paisApp(initial) {
     tkForm: { id: null, emoji: '⭐', title: '', type: 'obligation', period: 'morning', points: 2 },
     infForm: { id: null, emoji: '⚠️', title: '', points_penalty: 2 },
     childNameForm: initial.child_name || 'Lucas',
+    dailyMaxRewardForm: initial.daily_max_reward_minutes ?? 0,
     newPassword: '',
     parentForm: { name: '', email: '', password: '' },
 
@@ -624,6 +637,14 @@ function paisApp(initial) {
     async saveChildName() {
       this.state = await window.apiRequest('/api/pais/settings/child-name', 'POST', { child_name: this.childNameForm });
       window.showToast('Nome atualizado!', 'success');
+    },
+
+    async saveDailyMaxReward() {
+      this.state = await window.apiRequest('/api/pais/settings/daily-max-reward', 'POST', {
+        daily_max_reward_minutes: parseInt(this.dailyMaxRewardForm || 0, 10),
+      });
+      const lim = this.state.daily_max_reward_minutes;
+      window.showToast(lim > 0 ? `Limite diário definido: ${lim} min/dia` : 'Limite diário removido!', 'success');
     },
 
     async savePassword() {

@@ -137,4 +137,32 @@ class TimeBankTest extends TestCase
         $stopped = $this->service->stopTimer($resumed);
         $this->assertSame('finished', $stopped->status);
     }
+
+    public function test_daily_max_reward_minutes_limit(): void
+    {
+        $this->service->setSimulatedPeriod('morning');
+        $bedTask = Task::query()->where('title', 'Arrumar a cama')->firstOrFail();
+        $this->service->parentApproveTask($bedTask);
+        $this->service->parentManualAdjust(10, 1); // +50 min -> total 90 min
+
+        $this->post('/login', ['email' => 'pais@tempocerto.app', 'password' => '123456']);
+        $this->postJson('/api/pais/settings/daily-max-reward', ['daily_max_reward_minutes' => 45])
+            ->assertOk()
+            ->assertJsonPath('daily_max_reward_minutes', 45);
+
+        $videogame = Reward::query()->where('title', 'Videogame')->firstOrFail(); // 30 min
+        $timer = $this->service->childRedeemReward($videogame);
+        $this->service->stopTimer($timer);
+
+        $this->assertSame(30, $this->service->getUsedRewardMinutesToday());
+
+        $celular = Reward::query()->where('title', 'Celular')->firstOrFail(); // 15 min -> 30 + 15 = 45 (ok)
+        $timer2 = $this->service->childRedeemReward($celular);
+        $this->service->stopTimer($timer2);
+
+        $this->assertSame(45, $this->service->getUsedRewardMinutesToday());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->service->childRedeemReward($celular); // Exceeds 45 min daily cap
+    }
 }

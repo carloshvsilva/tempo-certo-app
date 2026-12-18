@@ -179,10 +179,17 @@
 
         <!-- 5. Vitrine de Recompensas -->
         <div>
-          <h3 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2 mb-3">
-            <span>🎁</span>
-            <span>Brincar</span>
-          </h3>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+              <span>🎁</span>
+              <span>Brincar</span>
+            </h3>
+            <template x-if="state.daily_max_reward_minutes > 0">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold"
+                :class="state.remaining_daily_reward_minutes === 0 ? 'bg-rose-100 text-rose-800' : 'bg-violet-100 text-violet-900'"
+                x-text="`⏱️ Hoje: ${state.used_reward_minutes_today} / ${state.daily_max_reward_minutes}m`"></span>
+            </template>
+          </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <template x-for="r in activeRewards()" :key="r.id">
               <div class="rounded-3xl border-4 p-3 flex flex-col items-center text-center gap-2 relative transition-all"
@@ -361,6 +368,7 @@ function filhoApp(initial) {
       if (this.state.is_negative) return true;
       if ((this.state.blocking_tasks || []).length > 0) return true;
       if (this.state.balance_minutes < r.duration_minutes) return true;
+      if (this.state.daily_max_reward_minutes > 0 && r.duration_minutes > (this.state.remaining_daily_reward_minutes ?? 0)) return true;
       if (this.state.timer && this.timerRemaining > 0) return true;
       return false;
     },
@@ -415,6 +423,7 @@ function filhoApp(initial) {
       if (this.isRewardDisabled(r)) {
         if (this.state.is_negative) msg = `${r.title}. Saldo negativo.`;
         else if (blocking.length > 0) msg = `${r.title}. Falta ${blocking[0].title}.`;
+        else if (this.state.daily_max_reward_minutes > 0 && r.duration_minutes > (this.state.remaining_daily_reward_minutes ?? 0)) msg = `${r.title}. Limite de hoje atingido.`;
         else msg = `${r.title}. Faltam pontos.`;
       }
       window.speakText(msg);

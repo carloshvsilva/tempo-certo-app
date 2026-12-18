@@ -388,6 +388,17 @@ class TimeBankController extends Controller
         return response()->json($this->service->getStatePayload());
     }
 
+    public function updateDailyMaxReward(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'daily_max_reward_minutes' => ['required', 'integer', 'min:0', 'max:1440'],
+        ]);
+
+        $this->service->setDailyMaxRewardMinutes((int) $data['daily_max_reward_minutes']);
+
+        return response()->json($this->service->getStatePayload());
+    }
+
     public function updatePassword(Request $request): JsonResponse
     {
         $data = $request->validate([

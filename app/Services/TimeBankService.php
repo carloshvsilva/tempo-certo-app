@@ -78,6 +78,30 @@ class TimeBankService
         return AppSetting::getValue('child_name', 'Lucas') ?: 'Lucas';
     }
 
+    public function getDailyMaxRewardMinutes(): int
+    {
+        return max(0, (int) AppSetting::getValue('daily_max_reward_minutes', '0'));
+    }
+
+    public function setDailyMaxRewardMinutes(int $minutes): void
+    {
+        if ($minutes < 0) {
+            throw new InvalidArgumentException('O tempo máximo diário não pode ser negativo.');
+        }
+
+        AppSetting::setValue('daily_max_reward_minutes', (string) $minutes);
+    }
+
+    public function getUsedRewardMinutesToday(?CarbonInterface $date = null): int
+    {
+        $target = $date ?? now();
+
+        return (int) abs((int) LedgerEntry::query()
+            ->where('entry_type', 'reward_redeemed')
+            ->whereBetween('created_at', [$target->copy()->startOfDay(), $target->copy()->endOfDay()])
+            ->sum('total_minutes'));
+    }
+
     public function getCurrentPeriodInfo(?CarbonInterface $now = null): array
     {
         $simulated = $this->getSimulatedPeriod();
@@ -471,6 +495,19 @@ class TimeBankService
                 throw new InvalidArgumentException('Saldo insuficiente para resgatar esta recompensa.');
             }
 
+            $dailyMax = $this->getDailyMaxRewardMinutes();
+            if ($dailyMax > 0) {
+                $usedToday = $this->getUsedRewardMinutesToday();
+                $remainingDaily = max(0, $dailyMax - $usedToday);
+                if ($reward->duration_minutes > $remainingDaily) {
+                    throw new InvalidArgumentException(
+                        $remainingDaily === 0
+                            ? 'Limite diário de recompensas atingido por hoje!'
+                            : "Limite diário de recompensas: restam apenas {$remainingDaily} min hoje."
+                    );
+                }
+            }
+
             $activeTimer = $this->getActiveTimer();
             if ($activeTimer && $activeTimer->remainingSeconds() > 0) {
                 throw new InvalidArgumentException('Já existe um cronômetro ativo.');
@@ -627,6 +664,9 @@ class TimeBankService
                 'time' => $e->created_at?->format('H:i') ?? '',
             ]);
 
+        $dailyMax = $this->getDailyMaxRewardMinutes();
+        $usedToday = $this->getUsedRewardMinutesToday();
+
         return [
             'child_name' => $this->getChildName(),
             'period_info' => $periodInfo,
@@ -634,6 +674,9 @@ class TimeBankService
             'balance_points' => $balancePoints,
             'is_negative' => $balanceMinutes < 0,
             'is_locked' => $balanceMinutes < 0 || $blocking->isNotEmpty(),
+            'daily_max_reward_minutes' => $dailyMax,
+            'used_reward_minutes_today' => $usedToday,
+            'remaining_daily_reward_minutes' => $dailyMax > 0 ? max(0, $dailyMax - $usedToday) : null,
             'active_currency' => [
                 'id' => $currency->id,
                 'name' => $currency->name,
@@ -691,6 +734,9 @@ class TimeBankService
             'date' => $e->created_at?->format('d/m/Y') ?? '',
         ]);
 
+        $dailyMax = $this->getDailyMaxRewardMinutes();
+        $usedToday = $this->getUsedRewardMinutesToday();
+
         return [
             'child_name' => $this->getChildName(),
             'simulated_period' => $this->getSimulatedPeriod(),
@@ -699,6 +745,9 @@ class TimeBankService
             'balance_points' => $balancePoints,
             'is_negative' => $balanceMinutes < 0,
             'is_locked' => $balanceMinutes < 0 || $blocking->isNotEmpty(),
+            'daily_max_reward_minutes' => $dailyMax,
+            'used_reward_minutes_today' => $usedToday,
+            'remaining_daily_reward_minutes' => $dailyMax > 0 ? max(0, $dailyMax - $usedToday) : null,
             'active_currency' => [
                 'id' => $currency->id,
                 'name' => $currency->name,
