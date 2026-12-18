@@ -37,6 +37,7 @@ Route::middleware(['auth', EnsureParent::class])->group(function () {
         Route::post('/periods/{period}/dismiss', [TimeBankController::class, 'parentDismissPeriod']);
         Route::post('/infractions/{infraction}/apply', [TimeBankController::class, 'parentApplyInfraction']);
         Route::post('/adjust', [TimeBankController::class, 'parentManualAdjust']);
+        Route::post('/reset-day', [TimeBankController::class, 'resetDay']);
 
         Route::post('/timer/pause', [TimeBankController::class, 'pauseTimer']);
         Route::post('/timer/resume', [TimeBankController::class, 'resumeTimer']);

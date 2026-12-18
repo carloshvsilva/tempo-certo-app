@@ -118,6 +118,13 @@ class TimeBankController extends Controller
         return response()->json($this->service->getStatePayload());
     }
 
+    public function resetDay(Request $request): JsonResponse
+    {
+        $this->service->resetDay($request->user()?->id);
+
+        return response()->json($this->service->getStatePayload());
+    }
+
     public function pauseTimer(): JsonResponse
     {
         $timer = $this->service->getActiveTimer();

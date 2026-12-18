@@ -169,4 +169,23 @@ class TimeBankTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->service->childRedeemReward($videogame->fresh());
     }
+
+    public function test_reset_day_rearms_tasks_and_daily_limits_preserving_balance(): void
+    {
+        $this->service->setSimulatedPeriod('morning');
+        $bedTask = Task::query()->where('title', 'Arrumar a cama')->firstOrFail();
+        $this->service->parentApproveTask($bedTask);
+
+        $balanceBefore = $this->service->getBalanceMinutes();
+        $this->assertSame(40, $balanceBefore);
+        $this->assertCount(0, $this->service->getBlockingTasks());
+
+        $this->post('/login', ['email' => 'pais@tempocerto.app', 'password' => '123456']);
+        $this->postJson('/api/pais/reset-day')->assertOk();
+
+        // Balance is preserved
+        $this->assertSame($balanceBefore, $this->service->getBalanceMinutes());
+        // Tasks are back to pending (blocking morning again)
+        $this->assertGreaterThan(0, $this->service->getBlockingTasks()->count());
+    }
 }

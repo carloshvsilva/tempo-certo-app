@@ -172,7 +172,7 @@
           </template>
         </div>
 
-        <!-- Ajuste Manual Rápido -->
+        <!-- Ajuste Manual Rápido + Virar o Dia -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-700">Ajuste manual dos Pais:</span>
@@ -180,6 +180,9 @@
             <button @click="manualAdjust(1)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Dar</button>
             <button @click="manualAdjust(-1)" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">- Tirar</button>
           </div>
+          <button @click="resetDay()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold transition-colors">
+            🌅 Virar o dia (Resetar hoje)
+          </button>
         </div>
 
         <!-- Extrato Completo com Filtro por Data e Snapshot -->
@@ -512,6 +515,13 @@ function paisApp(initial) {
       this.state = await window.apiRequest('/api/pais/adjust', 'POST', { points: pts, sign });
       if (sign > 0) window.SoundEngine.playPositive(); else window.SoundEngine.playPenalty();
       window.showToast('Saldo ajustado!', sign > 0 ? 'success' : 'danger');
+    },
+
+    async resetDay() {
+      if (!confirm('Virar o dia? Todas as tarefas e limites diários de hoje serão rearmados, mantendo o saldo acumulado.')) return;
+      this.state = await window.apiRequest('/api/pais/reset-day', 'POST');
+      window.SoundEngine.playPositive();
+      window.showToast('Dia virado! Tarefas e limites diários rearmados.', 'success');
     },
 
     async pauseTimer() {

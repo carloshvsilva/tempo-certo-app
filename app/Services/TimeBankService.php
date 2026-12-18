@@ -92,25 +92,67 @@ class TimeBankService
         AppSetting::setValue('daily_max_reward_minutes', (string) $minutes);
     }
 
+    private function getTodayRewardWindowStart(?CarbonInterface $date = null): CarbonInterface
+    {
+        $target = $date ?? now();
+        $start = $target->copy()->startOfDay();
+
+        $resetAt = AppSetting::getValue('day_reset_at');
+        if ($resetAt) {
+            try {
+                $parsed = \Carbon\Carbon::parse($resetAt);
+                if ($parsed->greaterThan($start) && $parsed->isSameDay($target)) {
+                    return $parsed;
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        return $start;
+    }
+
     public function getUsedRewardMinutesToday(?CarbonInterface $date = null): int
     {
         $target = $date ?? now();
+        $start = $this->getTodayRewardWindowStart($target);
 
         return (int) abs((int) LedgerEntry::query()
             ->where('entry_type', 'reward_redeemed')
-            ->whereBetween('created_at', [$target->copy()->startOfDay(), $target->copy()->endOfDay()])
+            ->whereBetween('created_at', [$start, $target->copy()->endOfDay()])
             ->sum('total_minutes'));
     }
 
     public function getUsedRewardMinutesTodayByReward(int $rewardId, ?CarbonInterface $date = null): int
     {
         $target = $date ?? now();
+        $start = $this->getTodayRewardWindowStart($target);
 
         return (int) abs((int) LedgerEntry::query()
             ->where('entry_type', 'reward_redeemed')
             ->where('reference_id', $rewardId)
-            ->whereBetween('created_at', [$target->copy()->startOfDay(), $target->copy()->endOfDay()])
+            ->whereBetween('created_at', [$start, $target->copy()->endOfDay()])
             ->sum('total_minutes'));
+    }
+
+    public function resetDay(?int $userId = null): void
+    {
+        DB::transaction(function () use ($userId) {
+            TaskDailyLog::query()
+                ->where('log_date', now()->toDateString())
+                ->delete();
+
+            AppSetting::setValue('day_reset_at', now()->toIso8601String());
+
+            $this->addLedgerEntry(
+                entryType: 'info',
+                emoji: '🌅',
+                shortLabel: 'Novo dia',
+                description: 'Dia resetado pelos pais (tarefas e limites diários rearmados)',
+                amountPoints: 0,
+                totalMinutes: 0,
+                createdBy: $userId,
+            );
+        });
     }
 
     public function getCurrentPeriodInfo(?CarbonInterface $now = null): array
