@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banco de Tempo Familiar — v3 (Visão Filho Visual e com Voz)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes arredondadas e legíveis: Nunito & Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+            display: ['Fredoka', 'Nunito', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      background-color: #f0f4f8;
+      color: #0f172a;
+    }
+    .font-display { font-family: 'Fredoka', 'Nunito', system-ui, sans-serif; }
+    @keyframes pulse-amber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      50% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+    }
+    @keyframes bounce-soft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    .timer-warning { animation: pulse-amber 1.6s infinite; }
+    .timer-expired { animation: pulse-red 1.05s infinite; }
+    .bounce-soft { animation: bounce-soft 2.2s ease-in-out infinite; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Barra Superior Fixa -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca + Badges -->
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div id="header-currency-icon" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xl shadow-md border border-white/15">
+          ✨
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight flex flex-wrap items-center gap-2 font-display">
+            <span>Banco de Tempo Familiar</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">v3 Voz</span>
+          </h1>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1">
+            <span id="header-currency-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/30">
+              ✨ Aura · 1 = 5 min
+            </span>
+            <span id="header-period-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+              🌅 Manhã • 09:00
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seletor de Modo de Visualização -->
+      <nav aria-label="Modo de visualização" class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-center">
+        <button onclick="setViewMode('split')" id="btn-mode-split" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap">
+          Tela Dividida
+        </button>
+        <button onclick="setViewMode('parent')" id="btn-mode-parent" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap">
+          Visão do Pai
+        </button>
+        <button onclick="setViewMode('child')" id="btn-mode-child" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap">
+          Visão do Filho
+        </button>
+      </nav>
+
+      <!-- Áudio -->
+      <div class="flex items-center gap-2 order-2 sm:order-3">
+        <button onclick="toggleMute()" id="btn-mute" title="Alternar som e voz" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors text-xs font-bold flex items-center gap-1.5">
+          <span id="icon-mute">🔊</span>
+          <span class="hidden md:inline" id="label-mute">Som + Voz</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Container de Toasts -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Modal Customizado de Confirmação -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <h3 id="modal-title" class="text-lg font-extrabold text-slate-900 mb-2 font-display">Confirmar ação</h3>
+      <p id="modal-message" class="text-sm text-slate-600 mb-5 leading-relaxed">Tem certeza?</p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+          Cancelar
+        </button>
+        <button id="modal-confirm-btn" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conteúdo Principal -->
+  <main id="app-root" class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-6"></main>
+
+  <script>
+    // =========================================================================
+    // 1. MOTOR DE VOZ (Web Speech API - pt-BR) + ÁUDIO (Web Audio API)
+    // =========================================================================
+    const SpeechEngine = {
+      muted: false,
+      speak(text) {
+        if (this.muted) return;
+        try {
+          if (!('speechSynthesis' in window)) {
+            showToast('Seu navegador não suporta leitura em voz alta.', 'warning');
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'pt-BR';
+          utter.rate = 0.95; // Levemente pausado para criança entender bem
+          utter.pitch = 1.05;
+          const voices = window.speechSynthesis.getVoices();
+          const ptVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pt-br'))
+            || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+          if (ptVoice) utter.voice = ptVoice;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          console.warn('Falha ao sintetizar voz:', e);
+        }
+      },
+      stop() {
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+    };
+
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      tone(freq, type = 'sine', duration = 0.16, delay = 0, vol = 0.12) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) {}
+      },
+      playClick() { this.tone(600, 'sine', 0.05, 0, 0.05); },
+      playPositive() {
+        this.tone(523.25, 'triangle', 0.13, 0, 0.13);
+        this.tone(659.25, 'triangle', 0.13, 0.09, 0.13);
+        this.tone(783.99, 'triangle', 0.22, 0.18, 0.14);
+      },
+      playPenalty() {
+        this.tone(280, 'sawtooth', 0.18, 0, 0.12);
+        this.tone(195, 'sawtooth', 0.30, 0.16, 0.13);
+      },
+      playWarning() {
+        this.tone(440, 'sawtooth', 0.14, 0, 0.1);
+        this.tone(392, 'sawtooth', 0.20, 0.14, 0.1);
+      },
+      playTimer5Min() {
+        this.tone(880, 'sine', 0.16, 0, 0.14);
+        this.tone(880, 'sine', 0.16, 0.22, 0.14);
+      },
+      playTimerEnded() {
+        for (let i = 0; i < 4; i++) {
+          this.tone(987.77, 'square', 0.16, i * 0.24, 0.12);
+        }
+      }
+    };
+
+    // Função segura para chamar a voz a partir de onclick
+    function speakText(text) {
+      SoundEngine.playClick();
+      SpeechEngine.speak(text);
+    }
+
+    // =========================================================================
+    // 2. CONSTANTES DE PERÍODOS & ESTADO INICIAL (`banco_tempo_v3`)
+    // =========================================================================
+    const STORAGE_KEY = 'banco_tempo_v3';
+
+    const PERIOD_META = {
+      morning: { key: 'morning', label: 'Manhã', icon: '🌅', timeLabel: '09:00', order: 1 },
+      afternoon: { key: 'afternoon', label: 'Tarde', icon: '☀️', timeLabel: '15:00', order: 2 },
+      evening: { key: 'evening', label: 'Noite', icon: '🌙', timeLabel: '20:00', order: 3 },
+      anytime: { key: 'anytime', label: 'Livre', icon: '⭐', timeLabel: 'Livre', order: 4 }
+    };
+
+    function getInitialState() {
+      const now = new Date();
+      const fmt = (minsAgo) => {
+        const d = new Date(now.getTime() - minsAgo * 60000);
+        return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      };
+
+      return {
+        viewMode: 'split', // 'split' | 'parent' | 'child'
+        parentTab: 'control', // 'control' | 'settings'
+        childName: 'Lucas',
+        // Base sempre em MINUTOS reais (cumulativo, sem piso negativo e sem reset diário)
+        totalMinutes: 30, // 30 min = 6 Auras
+        simulatedPeriod: 'morning', // 'real' | 'morning' | 'afternoon' | 'evening'
+        // Moedas / Temporadas
+        currencies: [
+          { id: 'c_aura', name: 'Aura', plural: 'Auras', icon: '✨', minutesPerPoint: 5, active: true },
+          { id: 'c_ovos', name: 'Ovo', plural: 'Ovos', icon: '🥚', minutesPerPoint: 6, active: false },
+          { id: 'c_estrelas', name: 'Estrela', plural: 'Estrelas', icon: '⭐', minutesPerPoint: 10, active: false }
+        ],
+        // Tarefas com emoji grande + título curto para criança
+        tasks: [
+          { id: 't1', icon: '🛏️', title: 'Arrumar cama', type: 'mandatory', period: 'morning', points: 2, status: 'waiting_approval', active: true },
+          { id: 't2', icon: '🪥', title: 'Escovar dentes', type: 'mandatory', period: 'morning', points: 1, status: 'approved', active: true },
+          { id: 't3', icon: '📚', title: 'Lição de casa', type: 'mandatory', period: 'afternoon', points: 4, status: 'pending', active: true },
+          { id: 't4', icon: '🛁', title: 'Tomar banho', type: 'mandatory', period: 'evening', points: 2, status: 'pending', active: true },
+          { id: 't5', icon: '📖', title: 'Ler livro', type: 'bonus', period: 'anytime', points: 3, status: 'pending', active: true },
+          { id: 't6', icon: '🤝', title: 'Ajudar em casa', type: 'bonus', period: 'anytime', points: 2, status: 'pending', active: true }
+        ],
+        // Infrações com emoji + desconto imediato
+        infractions: [
+          { id: 'i1', icon: '🗣️', title: 'Gritos', points: 2, active: true },
+          { id: 'i2', icon: '😡', title: 'Agressivo', points: 5, active: true },
+          { id: 'i3', icon: '🙅', title: 'Não obedeceu', points: 3, active: true }
+        ],
+        // Vitrine de Recompensas
+        rewards: [
+          { id: 'r1', title: 'Videogame', icon: '🎮', durationMinutes: 30, active: true },
+          { id: 'r2', title: 'PC', icon: '💻', durationMinutes: 30, active: true },
+          { id: 'r3', title: 'TV', icon: '📺', durationMinutes: 30, active: true },
+          { id: 'r4', title: 'Celular', icon: '📱', durationMinutes: 15, active: true },
+          { id: 'r5', title: 'Piscina', icon: '🏊', durationMinutes: 45, active: true },
+          { id: 'r6', title: 'Bicicleta', icon: '🚲', durationMinutes: 30, active: true }
+        ],
+        // Cronômetro integrado
+        timer: {
+          active: false,
+          paused: false,
+          activityName: '',
+          activityIcon: '⏱️',
+          totalSeconds: 0,
+          remainingSeconds: 0,
+          fiveMinAlertPlayed: false,
+          expiredAlertPlayed: false
+        },
+        // Extrato com snapshot histórico completo
+        ledger: [
+          {
+            id: 'l1',
+            time: fmt(90),
+            kind: 'credit',
+            icon: '🏦',
+            shortLabel: 'Saldo guardado',
+            description: 'Saldo acumulado anterior',
+            amount_points: 5,
+            currency_name_snapshot: 'Aura',
+            currency_plural_snapshot: 'Auras',
+            currency_icon_snapshot: '✨',
+            total_minutes: 25,
+            minutesPerPoint: 5
+          },
+          {
+            id: 'l2',
+            time: fmt(40),
+            kind: 'credit',
+            icon: '🪥',
+            shortLabel: 'Escovar dentes',
+            description: 'Obrigação aprovada: Escovar dentes',
+            amount_points: 1,
+            currency_name_snapshot: 'Aura',
+            currency_plural_snapshot: 'Auras',
+            currency_icon_snapshot: '✨',
+            total_minutes: 5,
+            minutesPerPoint: 5
+          },
+          {
+            id: 'l3',
+            time: fmt(12),
+            kind: 'info',
+            icon: '🛏️',
+            shortLabel: 'Arrumar cama',
+            description: 'Lucas marcou "Arrumar cama" — aguardando pai',
+            amount_points: 0,
+            currency_name_snapshot: 'Aura',
+            currency_plural_snapshot: 'Auras',
+            currency_icon_snapshot: '✨',
+            total_minutes: 0,
+            minutesPerPoint: 5
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+    let modalCallback = null;
+
+    let editingCurrencyId = null;
+    let editingRewardId = null;
+    let editingTaskId = null;
+    let editingInfractionId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return { ...getInitialState(), ...JSON.parse(raw) };
+        }
+      } catch (e) {
+        console.warn('Falha ao ler localStorage:', e);
+      }
+      return getInitialState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Falha ao salvar localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. HELPERS DE MOEDA, PERÍODO E TRAVA PROGRESSIVA
+    // =========================================================================
+    function getActiveCurrency() {
+      return state.currencies.find(c => c.active) || state.currencies[0] || {
+        name: 'Aura', plural: 'Auras', icon: '✨', minutesPerPoint: 5
+      };
+    }
+
+    function formatNum(val) {
+      const r = Math.round(val * 10) / 10;
+      return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',');
+    }
+
+    function minutesToPoints(mins, cur = getActiveCurrency()) {
+      const rate = cur.minutesPerPoint > 0 ? cur.minutesPerPoint : 1;
+      return mins / rate;
+    }
+
+    function pointsToMinutes(pts, cur = getActiveCurrency()) {
+      return Math.round(pts * cur.minutesPerPoint);
+    }
+
+    function getCurrencyLabel(amount, cur = getActiveCurrency()) {
+      return Math.abs(amount) === 1 ? cur.name : (cur.plural || cur.name);
+    }
+
+    function getCurrentPeriodInfo() {
+      if (state.simulatedPeriod === 'real') {
+        const now = new Date();
+        const hour = now.getHours();
+        const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        if (hour < 12) return { key: 'morning', label: 'Manhã', icon: '🌅', timeStr, isReal: true, order: 1 };
+        if (hour < 18) return { key: 'afternoon', label: 'Tarde', icon: '☀️', timeStr, isReal: true, order: 2 };
+        return { key: 'evening', label: 'Noite', icon: '🌙', timeStr, isReal: true, order: 3 };
+      }
+      const meta = PERIOD_META[state.simulatedPeriod] || PERIOD_META.morning;
+      return { key: meta.key, label: meta.label, icon: meta.icon, timeStr: meta.timeLabel, isReal: false, order: meta.order };
+    }
+
+    function getTaskTemporalState(task, currentPeriod = getCurrentPeriodInfo()) {
+      if (task.period === 'anytime') return 'anytime';
+      const taskOrder = PERIOD_META[task.period]?.order || 4;
+      if (taskOrder < currentPeriod.order) return 'overdue';
+      if (taskOrder === currentPeriod.order) return 'current';
+      return 'future';
+    }
+
+    function getBlockingTasks() {
+      const current = getCurrentPeriodInfo();
+      return state.tasks.filter(t => {
+        if (!t.active || t.type !== 'mandatory') return false;
+        if (t.status === 'approved' || t.status === 'dispensed') return false;
+        const temporal = getTaskTemporalState(t, current);
+        return temporal === 'overdue' || temporal === 'current';
+      });
+    }
+
+    function addLedgerEntry(kind, icon, shortLabel, description, pointsDelta, minutesDelta) {
+      const cur = getActiveCurrency();
+      const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      state.ledger.unshift({
+        id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        time,
+        kind,
+        icon: icon || cur.icon,
+        shortLabel: shortLabel || description,
+        description,
+        amount_points: pointsDelta,
+        currency_name_snapshot: cur.name,
+        currency_plural_snapshot: cur.plural || cur.name,
+        currency_icon_snapshot: cur.icon,
+        total_minutes: minutesDelta,
+        minutesPerPoint: cur.minutesPerPoint
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"');
+    }
+
+    function showToast(msg, variant = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        danger: 'bg-rose-950 text-white border-rose-800',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold transition-all duration-300 translate-y-2 opacity-0 ${styles[variant] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 280);
+      }, 3300);
+    }
+
+    // =========================================================================
+    // 4. AÇÕES GERAIS
+    // =========================================================================
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      SoundEngine.playClick();
+      saveState();
+      render();
+    }
+
+    function setParentTab(tab) {
+      state.parentTab = tab;
+      SoundEngine.playClick();
+      saveState();
+      render();
+    }
+
+    function setSimulatedPeriod(period) {
+      state.simulatedPeriod = period;
+      SoundEngine.playClick();
+      const info = getCurrentPeriodInfo();
+      showToast(`Horário ${info.isReal ? 'Real' : 'Simulado'}: ${info.icon} ${info.label} • ${info.timeStr}`, 'info');
+      saveState();
+      render();
+    }
+
+    function toggleMute() {
+      const next = !SoundEngine.muted;
+      SoundEngine.muted = next;
+      SpeechEngine.muted = next;
+      if (next) SpeechEngine.stop();
+      document.getElementById('icon-mute').textContent = next ? '🔇' : '🔊';
+      document.getElementById('label-mute').textContent = next ? 'Silenciado' : 'Som + Voz';
+      if (!next) SoundEngine.playClick();
+    }
+
+    function childMarkTaskDone(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.status !== 'pending') return;
+      task.status = 'waiting_approval';
+      addLedgerEntry('info', task.icon || '✅', task.title, `${state.childName} marcou "${task.title}" — aguardando pai`, 0, 0);
+      SoundEngine.playPositive();
+      SpeechEngine.speak(`Muito bem! Esperando o papai confirmar ${task.title}.`);
+      showToast(`Enviado para aprovação: "${task.title}"`, 'info');
+      saveState();
+      render();
+    }
+
+    function parentApproveTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.status === 'approved') return;
+      const cur = getActiveCurrency();
+      const mins = pointsToMinutes(task.points, cur);
+      task.status = 'approved';
+      state.totalMinutes += mins;
+      const prefix = task.type === 'mandatory' ? 'Obrigação aprovada' : 'Bônus aprovado';
+      addLedgerEntry('credit', task.icon || '⭐', task.title, `${prefix}: ${task.title}`, task.points, mins);
+      SoundEngine.playPositive();
+      showToast(`+${formatNum(task.points)} ${cur.icon} (+${mins} min) por "${task.title}"!`, 'success');
+      saveState();
+      render();
+    }
+
+    function parentToggleDispenseTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (task.status === 'dispensed') {
+        task.status = 'pending';
+        addLedgerEntry('info', task.icon || '🔄', task.title, `Tarefa reativada hoje: "${task.title}"`, 0, 0);
+        showToast(`"${task.title}" reativada.`, 'info');
+      } else {
+        if (task.status === 'approved') {
+          state.totalMinutes -= pointsToMinutes(task.points);
+        }
+        task.status = 'dispensed';
+        addLedgerEntry('dispensed', task.icon || '☁️', `${task.title} (livre)`, `Dispensada hoje: "${task.title}"`, 0, 0);
+        showToast(`"${task.title}" dispensada hoje.`, 'info');
+      }
+      SoundEngine.playClick();
+      saveState();
+      render();
+    }
+
+    function parentDispensePeriod(periodKey) {
+      const targets = state.tasks.filter(
+        t => t.active && t.type === 'mandatory' && t.period === periodKey && t.status !== 'dispensed' && t.status !== 'approved'
+      );
+      if (targets.length === 0) {
+        showToast('Nenhuma obrigação pendente neste período.', 'info');
+        return;
+      }
+      targets.forEach(t => { t.status = 'dispensed'; });
+      const label = PERIOD_META[periodKey]?.label || periodKey;
+      addLedgerEntry('dispensed', PERIOD_META[periodKey]?.icon || '☁️', `${label} livre`, `Período dispensado: ${label}`, 0, 0);
+      SoundEngine.playClick();
+      showToast(`Período ${label} dispensado hoje!`, 'info');
+      saveState();
+      render();
+    }
+
+    function parentApplyInfraction(infId) {
+      const inf = state.infractions.find(i => i.id === infId);
+      if (!inf) return;
+      const cur = getActiveCurrency();
+      const mins = pointsToMinutes(inf.points, cur);
+      state.totalMinutes -= mins;
+      addLedgerEntry('penalty', inf.icon || '⚠️', inf.title, `Infração: ${inf.title}`, -inf.points, -mins);
+      SoundEngine.playPenalty();
+      showToast(`-${formatNum(inf.points)} ${cur.icon} (-${mins} min): ${inf.title}`, 'danger');
+      saveState();
+      render();
+    }
+
+    function parentManualAdjust(sign) {
+      const input = document.getElementById('manual-adjust-pts');
+      const val = parseFloat(input ? input.value : '1');
+      if (isNaN(val) || val <= 0) return;
+      const cur = getActiveCurrency();
+      const deltaPts = sign * val;
+      const deltaMins = pointsToMinutes(deltaPts, cur);
+      state.totalMinutes += deltaMins;
+      addLedgerEntry(
+        sign > 0 ? 'credit' : 'penalty',
+        sign > 0 ? '🎁' : '⚠️',
+        sign > 0 ? 'Bônus extra' : 'Desconto',
+        `Ajuste manual do pai (${sign > 0 ? '+' : '-'}${formatNum(val)} ${getCurrencyLabel(val, cur)})`,
+        deltaPts,
+        deltaMins
+      );
+      if (sign > 0) SoundEngine.playPositive(); else SoundEngine.playPenalty();
+      showToast(`Ajuste: ${sign > 0 ? '+' : ''}${formatNum(deltaPts)} ${cur.icon} (${sign > 0 ? '+' : ''}${deltaMins} min)`, sign > 0 ? 'success' : 'danger');
+      saveState();
+      render();
+    }
+
+    function childRedeemReward(rewardId) {
+      const reward = state.rewards.find(r => r.id === rewardId && r.active);
+      if (!reward) return;
+
+      const blocking = getBlockingTasks();
+      if (blocking.length > 0) {
+        SoundEngine.playWarning();
+        SpeechEngine.speak(`Falta ${blocking[0].title} para liberar.`);
+        showToast(`Falta "${blocking[0].title}"!`, 'warning');
+        return;
+      }
+      if (state.totalMinutes < 0) {
+        SoundEngine.playWarning();
+        SpeechEngine.speak('Seu saldo está negativo. Faça tarefas para ganhar pontos.');
+        showToast('Saldo negativo!', 'danger');
+        return;
+      }
+      if (state.totalMinutes < reward.durationMinutes) {
+        SoundEngine.playWarning();
+        SpeechEngine.speak(`Faltam pontos para usar ${reward.title}.`);
+        showToast(`Saldo insuficiente para ${reward.title}.`, 'danger');
+        return;
+      }
+      if (state.timer.active && state.timer.remainingSeconds > 0) {
+        SoundEngine.playWarning();
+        SpeechEngine.speak('Já tem um tempo rodando. Espere acabar.');
+        showToast('Cronômetro já está ativo.', 'warning');
+        return;
+      }
+
+      const cur = getActiveCurrency();
+      const costPts = minutesToPoints(reward.durationMinutes, cur);
+      state.totalMinutes -= reward.durationMinutes;
+      addLedgerEntry('spend', reward.icon, reward.title, `Resgatou: ${reward.title} (${reward.durationMinutes} min)`, -costPts, -reward.durationMinutes);
+      SoundEngine.playPositive();
+      SpeechEngine.speak(`Começou ${reward.title}! Você tem ${reward.durationMinutes} minutos.`);
+
+      startTimer(reward.title, reward.icon, reward.durationMinutes * 60);
+      showToast(`${reward.icon} ${reward.title} iniciado!`, 'success');
+      saveState();
+      render();
+    }
+
+    // =========================================================================
+    // 5. CRONÔMETRO REGRESSIVO
+    // =========================================================================
+    function startTimer(name, icon, totalSec) {
+      state.timer = {
+        active: true,
+        paused: false,
+        activityName: name,
+        activityIcon: icon,
+        totalSeconds: totalSec,
+        remainingSeconds: totalSec,
+        fiveMinAlertPlayed: false,
+        expiredAlertPlayed: false
+      };
+      ensureTimerLoop();
+    }
+
+    function ensureTimerLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!state.timer.active || state.timer.paused) return;
+        if (state.timer.remainingSeconds > 0) {
+          state.timer.remainingSeconds -= 1;
+          checkTimerAlerts();
+          saveState();
+          updateTimerDOM();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }, 1000);
+    }
+
+    function checkTimerAlerts() {
+      const rem = state.timer.remainingSeconds;
+      if (rem <= 300 && rem > 0 && !state.timer.fiveMinAlertPlayed) {
+        state.timer.fiveMinAlertPlayed = true;
+        SoundEngine.playTimer5Min();
+        SpeechEngine.speak('Atenção! Faltam cinco minutos para acabar.');
+        showToast('⏰ Últimos 5 minutos!', 'warning');
+        render();
+      }
+      if (rem === 0 && !state.timer.expiredAlertPlayed) {
+        state.timer.expiredAlertPlayed = true;
+        SoundEngine.playTimerEnded();
+        SpeechEngine.speak('Acabou o tempo! Hora de desligar.');
+        addLedgerEntry('info', '⏰', 'Tempo acabou', `Tempo encerrado: ${state.timer.activityName}`, 0, 0);
+        showToast('🚨 TEMPO ESGOTADO!', 'danger');
+        render();
+      }
+    }
+
+    function togglePauseTimer() {
+      if (!state.timer.active) return;
+      state.timer.paused = !state.timer.paused;
+      SoundEngine.playClick();
+      saveState();
+      render();
+    }
+
+    function testTimerMinusOneMin() {
+      if (!state.timer.active || state.timer.remainingSeconds <= 0) return;
+      state.timer.remainingSeconds = Math.max(0, state.timer.remainingSeconds - 60);
+      checkTimerAlerts();
+      saveState();
+      render();
+    }
+
+    function stopTimer() {
+      state.timer = {
+        active: false, paused: false, activityName: '', activityIcon: '⏱️',
+        totalSeconds: 0, remainingSeconds: 0, fiveMinAlertPlayed: false, expiredAlertPlayed: false
+      };
+      SoundEngine.playClick();
+      saveState();
+      render();
+    }
+
+    function fmtMMSS(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function updateTimerDOM() {
+      const txt = fmtMMSS(state.timer.remainingSeconds);
+      const pct = state.timer.totalSeconds > 0 ? (state.timer.remainingSeconds / state.timer.totalSeconds) * 100 : 0;
+      document.querySelectorAll('[data-timer-text]').forEach(el => el.textContent = txt);
+      document.querySelectorAll('[data-timer-bar]').forEach(el => el.style.width = `${pct}%`);
+    }
+
+    // =========================================================================
+    // 6. CRUD COMPLETO (MOEDAS, RECOMPENSAS, TAREFAS, INFRAÇÕES — COM EMOJIS)
+    // =========================================================================
+    function activateCurrency(id) {
+      const target = state.currencies.find(c => c.id === id);
+      if (!target) return;
+      state.currencies.forEach(c => c.active = (c.id === id));
+      addLedgerEntry('info', target.icon, `Nova moeda: ${target.name}`, `Temporada alterada para ${target.icon} ${target.name} (1 = ${target.minutesPerPoint} min)`, 0, 0);
+      SoundEngine.playPositive();
+      showToast(`Temporada ativa: ${target.icon} ${target.name} (${target.minutesPerPoint} min).`, 'success');
+      saveState();
+      render();
+    }
+
+    function submitCurrencyForm(e) {
+      e.preventDefault();
+      const icon = document.getElementById('f-cur-icon').value.trim() || '🪙';
+      const name = document.getElementById('f-cur-name').value.trim();
+      const plural = document.getElementById('f-cur-plural').value.trim() || name;
+      const mins = parseInt(document.getElementById('f-cur-mins').value, 10);
+      if (!name || isNaN(mins) || mins < 1) return;
+
+      if (editingCurrencyId) {
+        const idx = state.currencies.findIndex(c => c.id === editingCurrencyId);
+        if (idx !== -1) state.currencies[idx] = { ...state.currencies[idx], icon, name, plural, minutesPerPoint: mins };
+        editingCurrencyId = null;
+        showToast('Moeda atualizada!', 'success');
+      } else {
+        state.currencies.push({ id: 'c_' + Date.now(), icon, name, plural, minutesPerPoint: mins, active: false });
+        showToast('Nova moeda criada!', 'success');
+      }
+      saveState();
+      render();
+    }
+
+    function submitRewardForm(e) {
+      e.preventDefault();
+      const icon = document.getElementById('f-rw-icon').value.trim() || '🎁';
+      const title = document.getElementById('f-rw-title').value.trim();
+      const durationMinutes = parseInt(document.getElementById('f-rw-mins').value, 10);
+      if (!title || isNaN(durationMinutes) || durationMinutes < 1) return;
+
+      if (editingRewardId) {
+        const idx = state.rewards.findIndex(r => r.id === editingRewardId);
+        if (idx !== -1) state.rewards[idx] = { ...state.rewards[idx], icon, title, durationMinutes };
+        editingRewardId = null;
+        showToast('Recompensa atualizada!', 'success');
+      } else {
+        state.rewards.push({ id: 'r_' + Date.now(), icon, title, durationMinutes, active: true });
+        showToast('Recompensa criada!', 'success');
+      }
+      saveState();
+      render();
+    }
+
+    function submitTaskForm(e) {
+      e.preventDefault();
+      const icon = document.getElementById('f-tk-icon').value.trim() || '⭐';
+      const title = document.getElementById('f-tk-title').value.trim();
+      const type = document.getElementById('f-tk-type').value;
+      const period = document.getElementById('f-tk-period').value;
+      const points = parseFloat(document.getElementById('f-tk-pts').value);
+      if (!title || isNaN(points) || points <= 0) return;
+
+      if (editingTaskId) {
+        const idx = state.tasks.findIndex(t => t.id === editingTaskId);
+        if (idx !== -1) state.tasks[idx] = { ...state.tasks[idx], icon, title, type, period, points };
+        editingTaskId = null;
+        showToast('Tarefa atualizada!', 'success');
+      } else {
+        state.tasks.push({ id: 't_' + Date.now(), icon, title, type, period, points, status: 'pending', active: true });
+        showToast('Tarefa criada!', 'success');
+      }
+      saveState();
+      render();
+    }
+
+    function submitInfractionForm(e) {
+      e.preventDefault();
+      const icon = document.getElementById('f-inf-icon').value.trim() || '⚠️';
+      const title = document.getElementById('f-inf-title').value.trim();
+      const points = parseFloat(document.getElementById('f-inf-pts').value);
+      if (!title || isNaN(points) || points <= 0) return;
+
+      if (editingInfractionId) {
+        const idx = state.infractions.findIndex(i => i.id === editingInfractionId);
+        if (idx !== -1) state.infractions[idx] = { ...state.infractions[idx], icon, title, points };
+        editingInfractionId = null;
+        showToast('Infração atualizada!', 'success');
+      } else {
+        state.infractions.push({ id: 'i_' + Date.now(), icon, title, points, active: true });
+        showToast('Infração criada!', 'success');
+      }
+      saveState();
+      render();
+    }
+
+    function toggleActive(collection, id) {
+      const item = state[collection].find(x => x.id === id);
+      if (item) {
+        item.active = !item.active;
+        saveState();
+        render();
+      }
+    }
+
+    function removeItem(collection, id) {
+      state[collection] = state[collection].filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function requestResetDemo() {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('modal-title').textContent = 'Resetar Dia de Demonstração?';
+      document.getElementById('modal-message').textContent =
+        'Isso restaurará o saldo inicial de 30 minutos (6 Auras), moedas, tarefas com emojis e histórico.';
+      modalCallback = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = getInitialState();
+        editingCurrencyId = editingRewardId = editingTaskId = editingInfractionId = null;
+        SoundEngine.playPositive();
+        showToast('Dia de demonstração restaurado!', 'success');
+        saveState();
+        render();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      modalCallback = null;
+    }
+
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+      if (modalCallback) modalCallback();
+      closeModal();
+    });
+
+    // =========================================================================
+    // 7. COMPONENTES DA NOVA VISÃO DO FILHO (SIMPLES, VISUAL E COM VOZ)
+    // =========================================================================
+    function renderChildTimer() {
+      if (!state.timer.active) return '';
+      const rem = state.timer.remainingSeconds;
+      const expired = rem === 0;
+      const warning = rem > 0 && rem <= 300;
+      const pct = state.timer.totalSeconds > 0 ? (rem / state.timer.totalSeconds) * 100 : 0;
+
+      const wrapClass = expired
+        ? 'bg-rose-600 border-rose-300 timer-expired'
+        : warning
+          ? 'bg-amber-500 border-amber-200 timer-warning'
+          : 'bg-emerald-600 border-emerald-300';
+      const barColor = expired ? 'bg-rose-200' : warning ? 'bg-yellow-200' : 'bg-white';
+
+      const speechMsg = expired
+        ? 'Acabou o tempo! Hora de desligar.'
+        : `Faltam ${Math.ceil(rem / 60)} minutos de ${state.timer.activityName}.`;
+
+      return `
+        <div class="rounded-3xl p-5 border-4 text-white shadow-xl ${wrapClass}">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-4xl">${state.timer.activityIcon}</span>
+              <span class="text-2xl font-display font-bold">${escapeHtml(state.timer.activityName)}</span>
+            </div>
+            <button onclick="speakText('${escapeJs(speechMsg)}')" class="w-12 h-12 rounded-2xl bg-white/25 hover:bg-white/35 flex items-center justify-center text-2xl active:scale-95 transition-transform" title="Ouvir tempo">
+              🔊
+            </button>
+          </div>
+
+          <div class="text-center my-2">
+            <div data-timer-text class="text-6xl sm:text-7xl font-display font-bold tabular-nums tracking-tight drop-shadow-sm">${fmtMMSS(rem)}</div>
+          </div>
+
+          <div class="w-full h-5 bg-black/25 rounded-full overflow-hidden p-1 mb-4">
+            <div data-timer-bar class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            ${!expired ? `
+              <button onclick="togglePauseTimer()" class="px-5 py-2.5 rounded-2xl bg-white text-slate-900 text-sm font-black shadow-md active:scale-95 transition-transform">
+                ${state.timer.paused ? '▶️ CONTINUAR' : '⏸️ PAUSAR'}
+              </button>
+              <button onclick="testTimerMinusOneMin()" class="px-3 py-2.5 rounded-2xl bg-black/20 hover:bg-black/30 text-white text-xs font-bold">
+                -1 min (Testar)
+              </button>
+            ` : ''}
+            <button onclick="stopTimer()" class="px-5 py-2.5 rounded-2xl bg-slate-900/80 hover:bg-slate-900 text-white text-sm font-black shadow-md active:scale-95 transition-transform">
+              ⏹️ PARAR
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChildPanel() {
+      const cur = getActiveCurrency();
+      const periodInfo = getCurrentPeriodInfo();
+      const blocking = getBlockingTasks();
+      const isNeg = state.totalMinutes < 0;
+      const balancePts = minutesToPoints(state.totalMinutes, cur);
+      const isLocked = isNeg || blocking.length > 0;
+      const activeRewards = state.rewards.filter(r => r.active);
+      const activeTasks = state.tasks.filter(t => t.active);
+
+      // Ordena tarefas para destacar o período atual e atrasadas primeiro
+      const sortedTasks = [...activeTasks].sort((a, b) => {
+        const score = (t) => {
+          if (t.status === 'approved' || t.status === 'dispensed') return 5;
+          const temp = getTaskTemporalState(t, periodInfo);
+          if (temp === 'overdue') return 1;
+          if (temp === 'current') return 2;
+          if (temp === 'anytime') return 3;
+          return 4;
+        };
+        return score(a) - score(b);
+      });
+
+      // Frase de voz do semáforo
+      const trafficSpeech = isNeg
+        ? `Falta ganhar pontos. Você está com menos ${formatNum(Math.abs(balancePts))} ${getCurrencyLabel(balancePts, cur)}.`
+        : blocking.length > 0
+          ? `Falta ${blocking.map(b => b.title).join(' e ')} para liberar os jogos.`
+          : 'Tudo liberado! Pode escolher uma atividade.';
+
+      const balanceSpeech = isNeg
+        ? `Você deve ${formatNum(Math.abs(balancePts))} ${getCurrencyLabel(balancePts, cur)}.`
+        : `Você tem ${formatNum(balancePts)} ${getCurrencyLabel(balancePts, cur)}.`;
+
+      return `
+        <section class="bg-[#fdfefe] rounded-[2rem] shadow-lg border-4 border-sky-100 overflow-hidden flex flex-col">
+          <!-- 1. Semáforo Gigante no Topo -->
+          <div class="p-5 sm:p-6 text-white ${
+            isLocked
+              ? 'bg-gradient-to-br from-rose-500 via-red-500 to-orange-500'
+              : 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500'
+          }">
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/25 flex items-center justify-center text-5xl sm:text-6xl shadow-inner ${!isLocked ? 'bounce-soft' : ''}">
+                  ${isLocked ? '🔒' : '😄'}
+                </div>
+                <div>
+                  <div class="font-display text-3xl sm:text-4xl font-bold tracking-wide leading-none drop-shadow-sm">
+                    ${isLocked ? 'FALTA TAREFA' : 'LIBERADO'}
+                  </div>
+                  ${isLocked && blocking.length > 0 ? `
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                      ${blocking.map(b => `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/25 text-lg font-bold" title="${escapeHtml(b.title)}">
+                          ${b.icon || '⭐'}
+                        </span>
+                      `).join('')}
+                    </div>
+                  ` : isNeg ? `
+                    <div class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/25 text-sm font-extrabold">
+                      ⚠️ Saldo negativo
+                    </div>
+                  ` : `
+                    <div class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/25 text-sm font-extrabold">
+                      🔓 Tudo certo!
+                    </div>
+                  `}
+                </div>
+              </div>
+              <button onclick="speakText('${escapeJs(trafficSpeech)}')" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/25 hover:bg-white/35 active:scale-95 transition-all flex items-center justify-center text-3xl shrink-0 shadow-md border-2 border-white/40" title="Ouvir status">
+                🔊
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-6 space-y-6">
+            <!-- 2. Saldo Super Visual -->
+            <div class="rounded-3xl p-4 sm:p-5 border-4 flex items-center justify-between gap-3 ${
+              isNeg
+                ? 'bg-rose-50 border-rose-300 text-rose-800'
+                : 'bg-gradient-to-r from-indigo-50 via-purple-50 to-sky-50 border-indigo-200 text-indigo-950'
+            }">
+              <div class="flex items-center gap-3.5">
+                <div class="w-16 h-16 rounded-2xl bg-white shadow-sm flex items-center justify-center text-4xl sm:text-5xl border border-slate-100">
+                  ${isNeg ? '⚠️' : cur.icon}
+                </div>
+                <div>
+                  <div class="flex items-baseline gap-2 leading-none">
+                    <span class="font-display text-4xl sm:text-5xl font-bold tabular-nums">${formatNum(balancePts)}</span>
+                    <span class="text-2xl sm:text-3xl">${cur.icon}</span>
+                  </div>
+                  <div class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                    isNeg ? 'bg-rose-200/80 text-rose-900' : 'bg-white text-slate-600 border border-slate-200'
+                  }">
+                    ⏱ ${state.totalMinutes}m
+                  </div>
+                </div>
+              </div>
+              <button onclick="speakText('${escapeJs(balanceSpeech)}')" class="w-14 h-14 rounded-2xl bg-white hover:bg-indigo-50 border-2 ${isNeg ? 'border-rose-300' : 'border-indigo-200'} shadow-sm flex items-center justify-center text-2xl active:scale-95 transition-transform shrink-0" title="Ouvir saldo">
+                🔊
+              </button>
+            </div>
+
+            <!-- 3. Cronômetro Ativo -->
+            ${renderChildTimer()}
+
+            <!-- 4. Cards de Tarefas Gigantes e Limpos -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+                  <span>✅</span>
+                  <span>Tarefas</span>
+                </h3>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900">
+                  ${periodInfo.icon} ${periodInfo.label}
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                ${sortedTasks.map(task => {
+                  const temporal = getTaskTemporalState(task, periodInfo);
+                  const isFuture = temporal === 'future' && task.status === 'pending';
+                  const isOverdue = task.type === 'mandatory' && temporal === 'overdue' && task.status !== 'approved' && task.status !== 'dispensed';
+                  const taskVoice = `${task.title}. Ganha ${formatNum(task.points)} ${getCurrencyLabel(task.points, cur)}.`;
+
+                  let cardStyle = 'bg-white border-sky-200 shadow-sm';
+                  if (task.status === 'approved') cardStyle = 'bg-emerald-50 border-emerald-300';
+                  else if (task.status === 'dispensed') cardStyle = 'bg-sky-50 border-sky-200 opacity-75';
+                  else if (task.status === 'waiting_approval') cardStyle = 'bg-amber-50 border-amber-300';
+                  else if (isOverdue) cardStyle = 'bg-rose-50 border-rose-400 ring-2 ring-rose-200';
+                  else if (isFuture) cardStyle = 'bg-slate-50 border-slate-200 opacity-80';
+
+                  let actionBtn = '';
+                  if (task.status === 'approved') {
+                    actionBtn = `<div class="w-full py-2.5 rounded-2xl bg-emerald-500 text-white text-center text-sm font-black">PRONTO ✅</div>`;
+                  } else if (task.status === 'dispensed') {
+                    actionBtn = `<div class="w-full py-2.5 rounded-2xl bg-sky-200 text-sky-900 text-center text-xs font-black">LIVRE ☁️</div>`;
+                  } else if (task.status === 'waiting_approval') {
+                    actionBtn = `<div class="w-full py-2.5 rounded-2xl bg-amber-400 text-amber-950 text-center text-xs font-black">⏳ ESPERANDO</div>`;
+                  } else if (isFuture) {
+                    actionBtn = `<button onclick="childMarkTaskDone('${task.id}')" class="w-full py-2.5 rounded-2xl bg-slate-200 hover:bg-indigo-100 text-slate-700 text-xs font-black transition-colors">🕒 DEPOIS</button>`;
+                  } else {
+                    actionBtn = `<button onclick="childMarkTaskDone('${task.id}')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-black shadow-md active:scale-95 transition-all">FIZ! ✅</button>`;
+                  }
+
+                  return `
+                    <div class="rounded-3xl border-4 p-3 flex flex-col items-center text-center gap-2 relative ${cardStyle}">
+                      <button onclick="speakText('${escapeJs(taskVoice)}')" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200 shadow-xs flex items-center justify-center text-base active:scale-90 transition-transform" title="Ouvir tarefa">
+                        🔊
+                      </button>
+
+                      <div class="text-5xl mt-1">${task.icon || '⭐'}</div>
+                      <div class="font-display text-sm sm:text-base font-bold text-slate-900 leading-tight line-clamp-2 min-h-[2.4rem] flex items-center">
+                        ${escapeHtml(task.title)}
+                      </div>
+                      <div class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">
+                        +${formatNum(task.points)} ${cur.icon}
+                      </div>
+                      <div class="w-full mt-auto pt-1">${actionBtn}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 5. Vitrine de Recompensas (Cards Tipo Aplicativo) -->
+            <div>
+              <h3 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2 mb-3">
+                <span>🎁</span>
+                <span>Brincar</span>
+              </h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                ${activeRewards.map(r => {
+                  const costPts = minutesToPoints(r.durationMinutes, cur);
+                  const lacksBalance = state.totalMinutes < r.durationMinutes;
+                  const lockedByTask = blocking.length > 0;
+                  const timerBusy = state.timer.active && state.timer.remainingSeconds > 0;
+                  const disabled = isNeg || lockedByTask || lacksBalance || timerBusy;
+
+                  const rewardVoice = disabled
+                    ? `${r.title}. ${isNeg ? 'Saldo negativo.' : lockedByTask ? `Falta ${blocking[0].title}.` : 'Faltam pontos.'}`
+                    : `${r.title}. Custa ${formatNum(costPts)} ${getCurrencyLabel(costPts, cur)}.`;
+
+                  return `
+                    <div class="rounded-3xl border-4 p-3 flex flex-col items-center text-center gap-2 relative transition-all ${
+                      disabled
+                        ? 'bg-slate-100 border-slate-200 opacity-70'
+                        : 'bg-gradient-to-b from-white to-violet-50 border-violet-300 shadow-sm'
+                    }">
+                      <button onclick="speakText('${escapeJs(rewardVoice)}')" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200 shadow-xs flex items-center justify-center text-base active:scale-90 transition-transform" title="Ouvir recompensa">
+                        🔊
+                      </button>
+
+                      <div class="text-5xl mt-1 relative">
+                        <span>${r.icon}</span>
+                        ${disabled ? `<span class="absolute -bottom-1 -right-2 text-2xl">🔒</span>` : ''}
+                      </div>
+                      <div class="font-display text-base font-bold text-slate-900 leading-tight">
+                        ${escapeHtml(r.title)}
+                      </div>
+                      <div class="px-2.5 py-0.5 rounded-full text-xs font-black bg-violet-100 text-violet-800">
+                        ${formatNum(costPts)} ${cur.icon}
+                      </div>
+                      <button onclick="childRedeemReward('${r.id}')" ${disabled ? 'disabled' : ''} class="w-full py-2.5 rounded-2xl text-sm font-black mt-auto transition-all ${
+                        disabled
+                          ? 'bg-slate-300 text-slate-600 cursor-not-allowed'
+                          : 'bg-violet-600 hover:bg-violet-700 text-white shadow-md active:scale-95'
+                      }">
+                        ${disabled ? '🔒 TRAVADO' : 'USAR ▶️'}
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 6. Histórico Super Simples ("O que aconteceu") -->
+            <div>
+              <h3 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2 mb-3">
+                <span>📜</span>
+                <span>O que aconteceu</span>
+              </h3>
+              <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                ${state.ledger.slice(0, 12).map(e => {
+                  const pts = e.amount_points ?? 0;
+                  const cIcon = e.currency_icon_snapshot || cur.icon;
+                  const cLabel = Math.abs(pts) === 1
+                    ? (e.currency_name_snapshot || cur.name)
+                    : (e.currency_plural_snapshot || cur.plural);
+
+                  let bg = 'bg-slate-50 border-slate-200 text-slate-800';
+                  let badge = '';
+                  let voice = e.shortLabel || e.description;
+
+                  if (e.kind === 'credit') {
+                    bg = 'bg-emerald-50 border-emerald-200 text-emerald-950';
+                    badge = `<span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-sm font-black whitespace-nowrap">+${formatNum(pts)} ${cIcon}</span>`;
+                    voice = `${e.shortLabel}. Ganhou ${formatNum(pts)} ${cLabel}.`;
+                  } else if (e.kind === 'penalty') {
+                    bg = 'bg-rose-50 border-rose-200 text-rose-950';
+                    badge = `<span class="px-2.5 py-1 rounded-xl bg-rose-500 text-white text-sm font-black whitespace-nowrap">${formatNum(pts)} ${cIcon}</span>`;
+                    voice = `${e.shortLabel}. Perdeu ${formatNum(Math.abs(pts))} ${cLabel}.`;
+                  } else if (e.kind === 'spend') {
+                    bg = 'bg-sky-50 border-sky-200 text-sky-950';
+                    badge = `<span class="px-2.5 py-1 rounded-xl bg-sky-500 text-white text-sm font-black whitespace-nowrap">${formatNum(pts)} ${cIcon}</span>`;
+                    voice = `Usou ${e.shortLabel}. Gastou ${formatNum(Math.abs(pts))} ${cLabel}.`;
+                  }
+
+                  return `
+                    <div class="p-3 rounded-2xl border-2 flex items-center justify-between gap-2.5 ${bg}">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="text-3xl shrink-0">${e.icon || '📌'}</span>
+                        <span class="font-display text-sm sm:text-base font-bold truncate">${escapeHtml(e.shortLabel || e.description)}</span>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        ${badge}
+                        <button onclick="speakText('${escapeJs(voice)}')" class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-lg active:scale-90 transition-transform" title="Ouvir">
+                          🔊
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // 8. VISÃO DO PAI (Controle Diário + Cadastros & Moeda CRUD com Emojis)
+    // =========================================================================
+    function renderParentSettings() {
+      const curEd = editingCurrencyId ? state.currencies.find(c => c.id === editingCurrencyId) : null;
+      const rwEd = editingRewardId ? state.rewards.find(r => r.id === editingRewardId) : null;
+      const tkEd = editingTaskId ? state.tasks.find(t => t.id === editingTaskId) : null;
+      const infEd = editingInfractionId ? state.infractions.find(i => i.id === editingInfractionId) : null;
+
+      return `
+        <div class="space-y-5">
+          <!-- CRUD Moedas / Temporadas -->
+          <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-indigo-950">Moedas & Temporadas (1 = X min)</h3>
+            <div class="space-y-1.5">
+              ${state.currencies.map(c => `
+                <div class="p-2.5 rounded-xl bg-white border ${c.active ? 'border-indigo-500 ring-1 ring-indigo-300' : 'border-slate-200'} flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs font-bold">
+                    <span class="text-lg">${c.icon}</span>
+                    <span>${escapeHtml(c.name)} (${c.minutesPerPoint} min/pt)</span>
+                    ${c.active ? `<span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px]">Ativa</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${!c.active ? `<button onclick="activateCurrency('${c.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">Ativar</button>` : ''}
+                    <button onclick="editingCurrencyId='${c.id}'; render();" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">Editar</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <form onsubmit="submitCurrencyForm(event)" class="grid grid-cols-2 sm:grid-cols-12 gap-2 pt-2 border-t border-indigo-200/70">
+              <input id="f-cur-icon" value="${curEd ? escapeHtml(curEd.icon) : '🪙'}" placeholder="Emoji" class="col-span-2 sm:col-span-2 px-2 py-1.5 rounded-xl border border-indigo-200 bg-white text-sm text-center" />
+              <input id="f-cur-name" value="${curEd ? escapeHtml(curEd.name) : ''}" placeholder="Nome (ex: Ovo)" required class="col-span-2 sm:col-span-4 px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs" />
+              <input id="f-cur-plural" value="${curEd ? escapeHtml(curEd.plural) : ''}" placeholder="Plural" class="col-span-2 sm:col-span-3 px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs" />
+              <input id="f-cur-mins" type="number" min="1" value="${curEd ? curEd.minutesPerPoint : 5}" required class="col-span-1 sm:col-span-1 px-2 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs text-center font-bold" />
+              <button type="submit" class="col-span-1 sm:col-span-2 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">${curEd ? 'Salvar' : 'Criar'}</button>
+            </form>
+          </div>
+
+          <!-- CRUD Recompensas -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">CRUD de Recompensas (com Emoji)</h3>
+            <form onsubmit="submitRewardForm(event)" class="flex flex-wrap gap-2">
+              <input id="f-rw-icon" value="${rwEd ? escapeHtml(rwEd.icon) : '🎁'}" placeholder="Emoji" class="w-14 px-2 py-1.5 rounded-xl border text-base text-center" />
+              <input id="f-rw-title" value="${rwEd ? escapeHtml(rwEd.title) : ''}" placeholder="Nome" required class="flex-1 min-w-[120px] px-3 py-1.5 rounded-xl border text-xs" />
+              <input id="f-rw-mins" type="number" min="1" value="${rwEd ? rwEd.durationMinutes : 30}" required class="w-20 px-2 py-1.5 rounded-xl border text-xs text-center font-bold" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">${rwEd ? 'Atualizar' : 'Adicionar'}</button>
+            </form>
+            <div class="divide-y divide-slate-100">
+              ${state.rewards.map(r => `
+                <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                  <span class="${r.active ? 'font-bold text-slate-800' : 'text-slate-400 line-through'}">${r.icon} ${escapeHtml(r.title)} (${r.durationMinutes} min)</span>
+                  <div class="flex gap-1">
+                    <button onclick="toggleActive('rewards','${r.id}')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">${r.active ? 'Ativa' : 'Inativa'}</button>
+                    <button onclick="editingRewardId='${r.id}'; render();" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">Editar</button>
+                    <button onclick="removeItem('rewards','${r.id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">Excluir</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- CRUD Tarefas e Bônus (com Emoji) -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">CRUD de Tarefas & Bônus (com Emoji)</h3>
+            <form onsubmit="submitTaskForm(event)" class="flex flex-wrap gap-2">
+              <input id="f-tk-icon" value="${tkEd ? escapeHtml(tkEd.icon || '⭐') : '⭐'}" placeholder="Emoji" class="w-14 px-2 py-1.5 rounded-xl border text-base text-center" />
+              <input id="f-tk-title" value="${tkEd ? escapeHtml(tkEd.title) : ''}" placeholder="Título curto" required class="flex-1 min-w-[130px] px-3 py-1.5 rounded-xl border text-xs" />
+              <select id="f-tk-type" class="px-2 py-1.5 rounded-xl border text-xs bg-white">
+                <option value="mandatory" ${tkEd?.type === 'mandatory' ? 'selected' : ''}>Obrigatória</option>
+                <option value="bonus" ${tkEd?.type === 'bonus' ? 'selected' : ''}>Bônus</option>
+              </select>
+              <select id="f-tk-period" class="px-2 py-1.5 rounded-xl border text-xs bg-white">
+                <option value="morning" ${tkEd?.period === 'morning' ? 'selected' : ''}>Manhã</option>
+                <option value="afternoon" ${tkEd?.period === 'afternoon' ? 'selected' : ''}>Tarde</option>
+                <option value="evening" ${tkEd?.period === 'evening' ? 'selected' : ''}>Noite</option>
+                <option value="anytime" ${tkEd?.period === 'anytime' ? 'selected' : ''}>Qualquer hora</option>
+              </select>
+              <input id="f-tk-pts" type="number" step="0.5" min="0.5" value="${tkEd ? tkEd.points : 2}" required class="w-16 px-2 py-1.5 rounded-xl border text-xs text-center font-bold" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">${tkEd ? 'Atualizar' : 'Adicionar'}</button>
+            </form>
+            <div class="divide-y divide-slate-100">
+              ${state.tasks.map(t => `
+                <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                  <span class="${t.active ? 'font-bold text-slate-800' : 'text-slate-400 line-through'}">
+                    ${t.icon || '⭐'} ${escapeHtml(t.title)} · ${PERIOD_META[t.period]?.label} (+${formatNum(t.points)} pts)
+                  </span>
+                  <div class="flex gap-1 shrink-0">
+                    <button onclick="toggleActive('tasks','${t.id}')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">${t.active ? 'Ativa' : 'Inativa'}</button>
+                    <button onclick="editingTaskId='${t.id}'; render();" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">Editar</button>
+                    <button onclick="removeItem('tasks','${t.id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">Excluir</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- CRUD Infrações (com Emoji) -->
+          <div class="rounded-2xl border border-rose-200 bg-white p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-rose-950">CRUD de Infrações (com Emoji)</h3>
+            <form onsubmit="submitInfractionForm(event)" class="flex flex-wrap gap-2">
+              <input id="f-inf-icon" value="${infEd ? escapeHtml(infEd.icon || '⚠️') : '⚠️'}" placeholder="Emoji" class="w-14 px-2 py-1.5 rounded-xl border border-rose-200 text-base text-center" />
+              <input id="f-inf-title" value="${infEd ? escapeHtml(infEd.title) : ''}" placeholder="Descrição" required class="flex-1 min-w-[130px] px-3 py-1.5 rounded-xl border border-rose-200 text-xs" />
+              <input id="f-inf-pts" type="number" step="0.5" min="0.5" value="${infEd ? infEd.points : 2}" required class="w-20 px-2 py-1.5 rounded-xl border border-rose-200 text-xs text-center font-bold" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">${infEd ? 'Atualizar' : 'Adicionar'}</button>
+            </form>
+            <div class="divide-y divide-slate-100">
+              ${state.infractions.map(i => `
+                <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                  <span class="${i.active ? 'font-bold text-slate-800' : 'text-slate-400 line-through'}">${i.icon || '⚠️'} ${escapeHtml(i.title)} (-${formatNum(i.points)} pts)</span>
+                  <div class="flex gap-1 shrink-0">
+                    <button onclick="toggleActive('infractions','${i.id}')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">${i.active ? 'Ativa' : 'Inativa'}</button>
+                    <button onclick="editingInfractionId='${i.id}'; render();" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">Editar</button>
+                    <button onclick="removeItem('infractions','${i.id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">Excluir</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderParentPanel() {
+      const cur = getActiveCurrency();
+      const balancePts = minutesToPoints(state.totalMinutes, cur);
+      const isNeg = state.totalMinutes < 0;
+      const periodsOrder = ['morning', 'afternoon', 'evening', 'anytime'];
+
+      return `
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <!-- Header Pai + Sub-abas -->
+          <div class="bg-slate-900 px-5 pt-4 text-white">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">Painel do Responsável</span>
+                <h2 class="text-lg font-extrabold font-display">Visão do Pai</h2>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-slate-400 block">Saldo de ${escapeHtml(state.childName)}</span>
+                <span class="text-base font-black ${isNeg ? 'text-rose-400' : 'text-emerald-400'}">
+                  ${formatNum(balancePts)} ${cur.icon} ${escapeHtml(getCurrencyLabel(balancePts, cur))} (${state.totalMinutes} min)
+                </span>
+              </div>
+            </div>
+            <div class="flex gap-1">
+              <button onclick="setParentTab('control')" class="px-4 py-2 rounded-t-xl text-xs font-bold ${state.parentTab === 'control' ? 'bg-white text-slate-900' : 'text-slate-300 hover:bg-slate-800'}">Controle Diário</button>
+              <button onclick="setParentTab('settings')" class="px-4 py-2 rounded-t-xl text-xs font-bold ${state.parentTab === 'settings' ? 'bg-white text-slate-900' : 'text-slate-300 hover:bg-slate-800'}">Cadastros & Moeda</button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            ${state.parentTab === 'settings' ? renderParentSettings() : `
+              <div class="space-y-5">
+                <!-- Seletor de Horário Simulado -->
+                <div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-amber-950">🕒 Horário Simulado (Trava Progressiva)</span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    ${[
+                      { k: 'real', l: 'Horário Real' },
+                      { k: 'morning', l: '🌅 Manhã (09:00)' },
+                      { k: 'afternoon', l: '☀️ Tarde (15:00)' },
+                      { k: 'evening', l: '🌙 Noite (20:00)' }
+                    ].map(opt => `
+                      <button onclick="setSimulatedPeriod('${opt.k}')" class="px-2.5 py-2 rounded-xl text-[11px] font-bold border transition-all ${
+                        state.simulatedPeriod === opt.k
+                          ? 'bg-amber-600 text-white border-amber-700 shadow-xs'
+                          : 'bg-white text-amber-950 border-amber-200 hover:bg-amber-100'
+                      }">${opt.l}</button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- Infrações (Desconto Imediato) -->
+                <div class="rounded-2xl border border-rose-200 bg-rose-50/40 p-4">
+                  <h3 class="text-sm font-extrabold text-rose-950 mb-2.5">Mau Comportamento (Desconto Imediato)</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    ${state.infractions.filter(i => i.active).map(i => `
+                      <button onclick="parentApplyInfraction('${i.id}')" class="p-2.5 rounded-xl bg-white hover:bg-rose-100 border border-rose-200 flex items-center justify-between gap-2 text-left transition-colors">
+                        <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5"><span>${i.icon || '⚠️'}</span><span>${escapeHtml(i.title)}</span></span>
+                        <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold shrink-0">-${formatNum(i.points)} ${cur.icon}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- Aprovação & Dispensa por Período -->
+                <div class="space-y-3">
+                  <h3 class="text-sm font-extrabold text-slate-900">Aprovação & Dispensa por Período</h3>
+                  ${periodsOrder.map(pKey => {
+                    const list = state.tasks.filter(t => t.active && t.period === pKey);
+                    if (list.length === 0) return '';
+                    const pMeta = PERIOD_META[pKey];
+                    const hasMandatory = list.some(t => t.type === 'mandatory' && t.status !== 'approved' && t.status !== 'dispensed');
+
+                    return `
+                      <div class="rounded-2xl border border-slate-200 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold text-slate-800">${pMeta.icon} ${pMeta.label}</span>
+                          ${pKey !== 'anytime' && hasMandatory ? `
+                            <button onclick="parentDispensePeriod('${pKey}')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-bold">
+                              Dispensar período
+                            </button>
+                          ` : ''}
+                        </div>
+                        ${list.map(t => `
+                          <div class="p-2.5 rounded-xl border ${t.status === 'waiting_approval' ? 'border-amber-300 bg-amber-50/50' : t.status === 'dispensed' ? 'border-sky-200 bg-sky-50/50' : 'border-slate-100 bg-slate-50/40'} flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
+                              <p class="text-xs font-bold text-slate-900">${t.icon || '⭐'} ${escapeHtml(t.title)} <span class="text-emerald-700">(+${formatNum(t.points)} ${cur.icon})</span></p>
+                              <p class="text-[10px] text-slate-500">Status: <strong>${
+                                t.status === 'approved' ? 'Aprovada' : t.status === 'waiting_approval' ? 'Aguardando aprovação' : t.status === 'dispensed' ? 'Dispensada hoje' : 'Pendente'
+                              }</strong></p>
+                            </div>
+                            <div class="flex gap-1.5 shrink-0">
+                              ${t.status !== 'approved' ? `<button onclick="parentApproveTask('${t.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Aprovar</button>` : ''}
+                              ${t.type === 'mandatory' ? `
+                                <button onclick="parentToggleDispenseTask('${t.id}')" class="px-2.5 py-1 rounded-lg border text-[10px] font-bold ${
+                                  t.status === 'dispensed' ? 'bg-sky-600 text-white border-sky-700' : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-50'
+                                }">${t.status === 'dispensed' ? 'Reativar' : 'Dispensar hoje'}</button>
+                              ` : ''}
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Ajuste Manual Rápido + Reset Demo -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-700">Ajuste manual:</span>
+                    <input id="manual-adjust-pts" type="number" step="0.5" min="0.5" value="1" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-center" />
+                    <button onclick="parentManualAdjust(1)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">+ Dar</button>
+                    <button onclick="parentManualAdjust(-1)" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">- Tirar</button>
+                  </div>
+                  <button onclick="requestResetDemo()" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline underline-offset-2">
+                    Resetar Dia de Demonstração
+                  </button>
+                </div>
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // 9. RENDERIZAÇÃO PRINCIPAL
+    // =========================================================================
+    function updateHeader() {
+      const cur = getActiveCurrency();
+      const period = getCurrentPeriodInfo();
+      document.getElementById('header-currency-icon').textContent = cur.icon;
+      document.getElementById('header-currency-badge').textContent = `${cur.icon} ${cur.name} · 1 = ${cur.minutesPerPoint} min`;
+      document.getElementById('header-period-badge').textContent = `${period.icon} ${period.label} • ${period.timeStr}`;
+
+      ['split', 'parent', 'child'].forEach(m => {
+        const btn = document.getElementById(`btn-mode-${m}`);
+        if (!btn) return;
+        btn.className = state.viewMode === m
+          ? 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap'
+          : 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap';
+      });
+    }
+
+    function render() {
+      updateHeader();
+      const root = document.getElementById('app-root');
+      if (!root) return;
+
+      if (state.viewMode === 'child') {
+        root.innerHTML = `<div class="max-w-2xl mx-auto">${renderChildPanel()}</div>`;
+      } else if (state.viewMode === 'parent') {
+        root.innerHTML = `<div class="max-w-3xl mx-auto">${renderParentPanel()}</div>`;
+      } else {
+        root.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            ${renderParentPanel()}
+            ${renderChildPanel()}
+          </div>
+        `;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (state.timer.active && !state.timer.paused && state.timer.remainingSeconds > 0) {
+        ensureTimerLoop();
+      }
+      render();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "name": "Tempo Certo App — Banco de Tempo Familiar",
+  "short_name": "Tempo Certo",
+  "description": "Banco de tempo e comportamento familiar com Visão dos Pais e Visão do Filho acessível.",
+  "start_url": "/filho",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f0f4f8",
+  "theme_color": "#0f172a",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Visão do Filho",
+      "short_name": "Filho",
+      "url": "/filho"
+    },
+    {
+      "name": "Visão dos Pais",
+      "short_name": "Pais",
+      "url": "/pais"
+    }
+  ]
+}
