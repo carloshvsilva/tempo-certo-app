@@ -210,12 +210,14 @@ class TimeBankController extends Controller
             'emoji' => ['nullable', 'string', 'max:16'],
             'title' => ['required', 'string', 'max:80'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:600'],
+            'daily_max_minutes' => ['nullable', 'integer', 'min:0', 'max:1440'],
         ]);
 
         Reward::query()->create([
             'emoji' => $data['emoji'] ?: '🎁',
             'title' => $data['title'],
             'duration_minutes' => $data['duration_minutes'],
+            'daily_max_minutes' => (int) ($data['daily_max_minutes'] ?? 0),
             'is_active' => true,
         ]);
 
@@ -228,12 +230,14 @@ class TimeBankController extends Controller
             'emoji' => ['nullable', 'string', 'max:16'],
             'title' => ['required', 'string', 'max:80'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:600'],
+            'daily_max_minutes' => ['nullable', 'integer', 'min:0', 'max:1440'],
         ]);
 
         $reward->update([
             'emoji' => $data['emoji'] ?: $reward->emoji,
             'title' => $data['title'],
             'duration_minutes' => $data['duration_minutes'],
+            'daily_max_minutes' => (int) ($data['daily_max_minutes'] ?? 0),
         ]);
 
         return response()->json($this->service->getStatePayload());

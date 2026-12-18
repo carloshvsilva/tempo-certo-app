@@ -19,13 +19,13 @@ class AppServiceProvider extends ServiceProvider
             return;
         }
 
-        $lockFile = storage_path('app/installed_v2.lock');
+        $lockFile = storage_path('app/installed_v3.lock');
         if (file_exists($lockFile)) {
             return;
         }
 
         try {
-            if (!Schema::hasTable('currencies') || !Schema::hasTable('sessions') || !Schema::hasColumn('users', 'role')) {
+            if (!Schema::hasTable('currencies') || !Schema::hasTable('sessions') || !Schema::hasColumn('users', 'role') || !Schema::hasColumn('rewards', 'daily_max_minutes')) {
                 Artisan::call('migrate', ['--force' => true]);
             }
             Artisan::call('db:seed', ['--class' => 'TimeBankSeeder', '--force' => true]);

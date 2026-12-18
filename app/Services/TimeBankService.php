@@ -102,6 +102,17 @@ class TimeBankService
             ->sum('total_minutes'));
     }
 
+    public function getUsedRewardMinutesTodayByReward(int $rewardId, ?CarbonInterface $date = null): int
+    {
+        $target = $date ?? now();
+
+        return (int) abs((int) LedgerEntry::query()
+            ->where('entry_type', 'reward_redeemed')
+            ->where('reference_id', $rewardId)
+            ->whereBetween('created_at', [$target->copy()->startOfDay(), $target->copy()->endOfDay()])
+            ->sum('total_minutes'));
+    }
+
     public function getCurrentPeriodInfo(?CarbonInterface $now = null): array
     {
         $simulated = $this->getSimulatedPeriod();
@@ -495,15 +506,14 @@ class TimeBankService
                 throw new InvalidArgumentException('Saldo insuficiente para resgatar esta recompensa.');
             }
 
-            $dailyMax = $this->getDailyMaxRewardMinutes();
-            if ($dailyMax > 0) {
-                $usedToday = $this->getUsedRewardMinutesToday();
-                $remainingDaily = max(0, $dailyMax - $usedToday);
+            if ($reward->daily_max_minutes > 0) {
+                $usedToday = $this->getUsedRewardMinutesTodayByReward($reward->id);
+                $remainingDaily = max(0, $reward->daily_max_minutes - $usedToday);
                 if ($reward->duration_minutes > $remainingDaily) {
                     throw new InvalidArgumentException(
                         $remainingDaily === 0
-                            ? 'Limite diário de recompensas atingido por hoje!'
-                            : "Limite diário de recompensas: restam apenas {$remainingDaily} min hoje."
+                            ? "Limite diário de {$reward->title} atingido por hoje!"
+                            : "Limite diário de {$reward->title}: restam apenas {$remainingDaily} min hoje."
                     );
                 }
             }
@@ -686,7 +696,21 @@ class TimeBankService
             ],
             'tasks' => $tasks,
             'blocking_tasks' => $blocking,
-            'rewards' => Reward::query()->where('is_active', true)->orderBy('id')->get(),
+            'rewards' => Reward::query()->where('is_active', true)->orderBy('id')->get()->map(function (Reward $r) {
+                $used = $this->getUsedRewardMinutesTodayByReward($r->id);
+                $max = (int) $r->daily_max_minutes;
+
+                return [
+                    'id' => $r->id,
+                    'title' => $r->title,
+                    'emoji' => $r->emoji,
+                    'duration_minutes' => $r->duration_minutes,
+                    'daily_max_minutes' => $max,
+                    'used_minutes_today' => $used,
+                    'remaining_daily_minutes' => $max > 0 ? max(0, $max - $used) : null,
+                    'is_active' => $r->is_active,
+                ];
+            }),
             'timer' => $timer ? [
                 'id' => $timer->id,
                 'label' => $timer->label,

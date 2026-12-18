@@ -58,10 +58,6 @@
             </div>
             <span class="text-base font-black" :class="state.is_negative ? 'text-rose-400' : 'text-emerald-400'"
               x-text="`${window.formatNum(state.balance_points)} ${state.active_currency.emoji} ${currencyLabel(state.balance_points)} (${state.balance_minutes} min)`"></span>
-            <template x-if="state.daily_max_reward_minutes > 0">
-              <div class="text-[10px] font-bold text-violet-300 mt-0.5"
-                x-text="`⏱️ Recompensas hoje: ${state.used_reward_minutes_today} / ${state.daily_max_reward_minutes} min`"></div>
-            </template>
           </div>
         </div>
         <div class="flex gap-1">
@@ -262,25 +258,19 @@
 
         <!-- CRUD Recompensas -->
         <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-extrabold text-slate-900">CRUD de Recompensas (com Emoji)</h3>
-            <form @submit.prevent="saveDailyMaxReward()" class="flex items-center gap-1.5 bg-violet-50 border border-violet-200 rounded-xl px-2.5 py-1.5">
-              <label class="text-[11px] font-bold text-violet-950 whitespace-nowrap">Limite diário (min):</label>
-              <input x-model="dailyMaxRewardForm" type="number" min="0" max="1440" placeholder="0 = livre" class="w-16 px-2 py-1 rounded-lg border border-violet-200 bg-white text-xs text-center font-bold" />
-              <button type="submit" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-bold">Salvar</button>
-              <span class="text-[10px] text-violet-700 hidden sm:inline">(0 = sem limite)</span>
-            </form>
-          </div>
+          <h3 class="text-sm font-extrabold text-slate-900">CRUD de Recompensas (com Emoji)</h3>
           <form @submit.prevent="submitReward()" class="flex flex-wrap gap-2">
             <input x-model="rwForm.emoji" placeholder="Emoji" class="w-14 px-2 py-1.5 rounded-xl border text-base text-center" />
             <input x-model="rwForm.title" placeholder="Nome" required class="flex-1 min-w-[120px] px-3 py-1.5 rounded-xl border text-xs" />
-            <input x-model="rwForm.duration_minutes" type="number" min="1" required class="w-20 px-2 py-1.5 rounded-xl border text-xs text-center font-bold" />
+            <input x-model="rwForm.duration_minutes" type="number" min="1" title="Duração por resgate (min)" placeholder="Min" required class="w-20 px-2 py-1.5 rounded-xl border text-xs text-center font-bold" />
+            <input x-model="rwForm.daily_max_minutes" type="number" min="0" max="1440" title="Limite diário em minutos (0 = sem limite)" placeholder="Máx/dia" class="w-24 px-2 py-1.5 rounded-xl border border-violet-200 bg-violet-50/40 text-xs text-center font-bold" />
             <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold" x-text="rwForm.id ? 'Atualizar' : 'Adicionar'"></button>
           </form>
           <div class="divide-y divide-slate-100">
             <template x-for="r in state.rewards" :key="r.id">
               <div class="py-2 flex items-center justify-between gap-2 text-xs">
-                <span :class="r.is_active ? 'font-bold text-slate-800' : 'text-slate-400 line-through'" x-text="`${r.emoji} ${r.title} (${r.duration_minutes} min)`"></span>
+                <span :class="r.is_active ? 'font-bold text-slate-800' : 'text-slate-400 line-through'"
+                  x-text="`${r.emoji} ${r.title} (${r.duration_minutes} min${r.daily_max_minutes > 0 ? ` · máx ${r.daily_max_minutes}m/dia` : ''})`"></span>
                 <div class="flex gap-1">
                   <button @click="toggleReward(r)" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold" x-text="r.is_active ? 'Ativa' : 'Inativa'"></button>
                   <button @click="editReward(r)" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">Editar</button>
@@ -409,7 +399,7 @@ function paisApp(initial) {
       { k: 'evening', l: '🌙 Noite (20:00)' },
     ],
     curForm: { id: null, emoji: '🪙', name: '', plural: '', minutes_per_unit: 5 },
-    rwForm: { id: null, emoji: '🎁', title: '', duration_minutes: 30 },
+    rwForm: { id: null, emoji: '🎁', title: '', duration_minutes: 30, daily_max_minutes: 0 },
     tkForm: { id: null, emoji: '⭐', title: '', type: 'obligation', period: 'morning', points: 2 },
     infForm: { id: null, emoji: '⚠️', title: '', points_penalty: 2 },
     childNameForm: initial.child_name || 'Lucas',
@@ -566,7 +556,7 @@ function paisApp(initial) {
     },
 
     editReward(r) {
-      this.rwForm = { id: r.id, emoji: r.emoji, title: r.title, duration_minutes: r.duration_minutes };
+      this.rwForm = { id: r.id, emoji: r.emoji, title: r.title, duration_minutes: r.duration_minutes, daily_max_minutes: r.daily_max_minutes ?? 0 };
     },
 
     async submitReward() {
@@ -577,7 +567,7 @@ function paisApp(initial) {
         this.state = await window.apiRequest('/api/pais/rewards', 'POST', this.rwForm);
         window.showToast('Recompensa criada!', 'success');
       }
-      this.rwForm = { id: null, emoji: '🎁', title: '', duration_minutes: 30 };
+      this.rwForm = { id: null, emoji: '🎁', title: '', duration_minutes: 30, daily_max_minutes: 0 };
     },
 
     async toggleReward(r) {

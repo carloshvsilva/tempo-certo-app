@@ -143,26 +143,30 @@ class TimeBankTest extends TestCase
         $this->service->setSimulatedPeriod('morning');
         $bedTask = Task::query()->where('title', 'Arrumar a cama')->firstOrFail();
         $this->service->parentApproveTask($bedTask);
-        $this->service->parentManualAdjust(10, 1); // +50 min -> total 90 min
-
-        $this->post('/login', ['email' => 'pais@tempocerto.app', 'password' => '123456']);
-        $this->postJson('/api/pais/settings/daily-max-reward', ['daily_max_reward_minutes' => 45])
-            ->assertOk()
-            ->assertJsonPath('daily_max_reward_minutes', 45);
+        $this->service->parentManualAdjust(20, 1); // +100 min -> total 140 min
 
         $videogame = Reward::query()->where('title', 'Videogame')->firstOrFail(); // 30 min
-        $timer = $this->service->childRedeemReward($videogame);
+        $celular = Reward::query()->where('title', 'Celular')->firstOrFail(); // 15 min
+
+        $this->post('/login', ['email' => 'pais@tempocerto.app', 'password' => '123456']);
+        $this->putJson("/api/pais/rewards/{$videogame->id}", [
+            'emoji' => $videogame->emoji,
+            'title' => $videogame->title,
+            'duration_minutes' => 30,
+            'daily_max_minutes' => 30,
+        ])->assertOk();
+
+        $timer = $this->service->childRedeemReward($videogame->fresh());
         $this->service->stopTimer($timer);
+        $this->assertSame(30, $this->service->getUsedRewardMinutesTodayByReward($videogame->id));
 
-        $this->assertSame(30, $this->service->getUsedRewardMinutesToday());
-
-        $celular = Reward::query()->where('title', 'Celular')->firstOrFail(); // 15 min -> 30 + 15 = 45 (ok)
+        // Another reward without daily limit still works
         $timer2 = $this->service->childRedeemReward($celular);
         $this->service->stopTimer($timer2);
+        $this->assertSame(15, $this->service->getUsedRewardMinutesTodayByReward($celular->id));
 
-        $this->assertSame(45, $this->service->getUsedRewardMinutesToday());
-
+        // Redeeming Videogame again exceeds its 30 min/day limit
         $this->expectException(InvalidArgumentException::class);
-        $this->service->childRedeemReward($celular); // Exceeds 45 min daily cap
+        $this->service->childRedeemReward($videogame->fresh());
     }
 }
