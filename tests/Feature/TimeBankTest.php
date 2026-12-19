@@ -188,4 +188,19 @@ class TimeBankTest extends TestCase
         // Tasks are back to pending (blocking morning again)
         $this->assertGreaterThan(0, $this->service->getBlockingTasks()->count());
     }
+
+    public function test_parent_can_duplicate_task_or_bonus(): void
+    {
+        $task = Task::query()->where('title', 'Arrumar a cama')->firstOrFail();
+
+        $this->post('/login', ['email' => 'pais@tempocerto.app', 'password' => '123456']);
+        $this->postJson("/api/pais/tasks/{$task->id}/duplicate")->assertOk();
+
+        $this->assertDatabaseHas('tasks', [
+            'title' => 'Arrumar a cama (cópia)',
+            'type' => $task->type,
+            'period' => $task->period,
+            'points' => $task->points,
+        ]);
+    }
 }

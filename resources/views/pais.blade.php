@@ -310,6 +310,7 @@
                   x-text="`${t.emoji} ${t.title} · ${periodMeta[t.period]?.label} (+${window.formatNum(t.points)} pts)`"></span>
                 <div class="flex gap-1 shrink-0">
                   <button @click="toggleTask(t)" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold" x-text="t.is_active ? 'Ativa' : 'Inativa'"></button>
+                  <button @click="duplicateTask(t)" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">Duplicar</button>
                   <button @click="editTask(t)" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold">Editar</button>
                   <button @click="deleteTask(t)" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">Excluir</button>
                 </div>
@@ -605,6 +606,11 @@ function paisApp(initial) {
 
     async toggleTask(t) {
       this.state = await window.apiRequest(`/api/pais/tasks/${t.id}/toggle`, 'POST');
+    },
+
+    async duplicateTask(t) {
+      this.state = await window.apiRequest(`/api/pais/tasks/${t.id}/duplicate`, 'POST');
+      window.showToast(`"${t.title}" duplicada!`, 'success');
     },
 
     async deleteTask(t) {

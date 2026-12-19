@@ -56,6 +56,7 @@ Route::middleware(['auth', EnsureParent::class])->group(function () {
         Route::post('/tasks', [TimeBankController::class, 'storeTask']);
         Route::put('/tasks/{task}', [TimeBankController::class, 'updateTask']);
         Route::post('/tasks/{task}/toggle', [TimeBankController::class, 'toggleTask']);
+        Route::post('/tasks/{task}/duplicate', [TimeBankController::class, 'duplicateTask']);
         Route::delete('/tasks/{task}', [TimeBankController::class, 'destroyTask']);
 
         Route::post('/infractions', [TimeBankController::class, 'storeInfraction']);

@@ -314,6 +314,20 @@ class TimeBankController extends Controller
         return response()->json($this->service->getStatePayload());
     }
 
+    public function duplicateTask(Task $task): JsonResponse
+    {
+        Task::query()->create([
+            'emoji' => $task->emoji,
+            'title' => $task->title . ' (cópia)',
+            'type' => $task->type,
+            'period' => $task->period,
+            'points' => $task->points,
+            'is_active' => $task->is_active,
+        ]);
+
+        return response()->json($this->service->getStatePayload());
+    }
+
     public function destroyTask(Task $task): JsonResponse
     {
         $task->delete();
