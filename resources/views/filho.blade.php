@@ -127,9 +127,9 @@
           </div>
         </template>
 
-        <!-- 4. Cards de Tarefas Gigantes e Limpos -->
-        <div>
-          <div class="flex items-center justify-between mb-3">
+        <!-- 4. Cards de Tarefas Agrupados por Período -->
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
             <h3 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
               <span>✅</span>
               <span>Tarefas</span>
@@ -138,43 +138,64 @@
               x-text="`${state.period_info.icon} ${state.period_info.label}`"></span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <template x-for="task in sortedTasks()" :key="task.id">
-              <div class="rounded-3xl border-4 p-3 flex flex-col items-center text-center gap-2 relative"
-                :class="taskCardClass(task)">
-                <button @click="speakTask(task)" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200 shadow-xs flex items-center justify-center text-base active:scale-90 transition-transform" title="Ouvir tarefa">
-                  🔊
-                </button>
-
-                <div class="text-5xl mt-1" x-text="task.emoji || '⭐'"></div>
-                <div class="font-display text-sm sm:text-base font-bold text-slate-900 leading-tight line-clamp-2 min-h-[2.4rem] flex items-center" x-text="task.title"></div>
-                <div class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800"
-                  x-text="`+${window.formatNum(task.points)} ${state.active_currency.emoji}`"></div>
-
-                <div class="w-full mt-auto pt-1">
-                  <template x-if="task.status === 'approved'">
-                    <div class="w-full py-2.5 rounded-2xl bg-emerald-500 text-white text-center text-sm font-black">PRONTO ✅</div>
-                  </template>
-                  <template x-if="task.status === 'dismissed'">
-                    <div class="w-full py-2.5 rounded-2xl bg-sky-200 text-sky-900 text-center text-xs font-black">LIVRE ☁️</div>
-                  </template>
-                  <template x-if="task.status === 'waiting_approval'">
-                    <div class="w-full py-2.5 rounded-2xl bg-amber-400 text-amber-950 text-center text-xs font-black">⏳ ESPERANDO</div>
-                  </template>
-                  <template x-if="task.status === 'pending' && task.temporal === 'future'">
-                    <button @click="markTaskDone(task)" class="w-full py-2.5 rounded-2xl bg-slate-200 hover:bg-indigo-100 text-slate-700 text-xs font-black transition-colors">
-                      🕒 MAIS TARDE
-                    </button>
-                  </template>
-                  <template x-if="task.status === 'pending' && task.temporal !== 'future'">
-                    <button @click="markTaskDone(task)" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-black shadow-md active:scale-95 transition-all">
-                      FIZ! ✅
-                    </button>
-                  </template>
+          <template x-for="grp in periodGroups" :key="grp.key">
+            <div x-show="tasksByPeriod(grp.key).length > 0"
+              class="rounded-3xl border-2 p-3 sm:p-4 space-y-3 transition-all"
+              :class="state.period_info.key === grp.key ? 'border-amber-300 bg-amber-50/40 shadow-xs' : 'border-slate-200 bg-slate-50/50'">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xl" x-text="grp.icon"></span>
+                  <span class="font-display text-base font-bold text-slate-800" x-text="grp.label"></span>
                 </div>
+                <template x-if="state.period_info.key === grp.key">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-amber-950 uppercase">Agora</span>
+                </template>
               </div>
-            </template>
-          </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <template x-for="task in tasksByPeriod(grp.key)" :key="task.id">
+                  <div class="rounded-3xl border-4 p-3 flex flex-col items-center text-center gap-2 relative"
+                    :class="taskCardClass(task)">
+                    <button @click="speakTask(task)" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200 shadow-xs flex items-center justify-center text-base active:scale-90 transition-transform" title="Ouvir tarefa">
+                      🔊
+                    </button>
+
+                    <div class="text-5xl mt-1" x-text="task.emoji || '⭐'"></div>
+                    <div class="font-display text-sm sm:text-base font-bold text-slate-900 leading-tight line-clamp-2 min-h-[2.4rem] flex items-center" x-text="task.title"></div>
+                    <div class="flex flex-wrap items-center justify-center gap-1">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                        :class="task.type === 'obligation' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'"
+                        x-text="task.type === 'obligation' ? '🔒 Obrigatória' : '⭐ Bônus'"></span>
+                      <span class="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800"
+                        x-text="`+${window.formatNum(task.points)} ${state.active_currency.emoji}`"></span>
+                    </div>
+
+                    <div class="w-full mt-auto pt-1">
+                      <template x-if="task.status === 'approved'">
+                        <div class="w-full py-2.5 rounded-2xl bg-emerald-500 text-white text-center text-sm font-black">PRONTO ✅</div>
+                      </template>
+                      <template x-if="task.status === 'dismissed'">
+                        <div class="w-full py-2.5 rounded-2xl bg-sky-200 text-sky-900 text-center text-xs font-black">LIVRE ☁️</div>
+                      </template>
+                      <template x-if="task.status === 'waiting_approval'">
+                        <div class="w-full py-2.5 rounded-2xl bg-amber-400 text-amber-950 text-center text-xs font-black">⏳ ESPERANDO</div>
+                      </template>
+                      <template x-if="task.status === 'pending' && task.temporal === 'future'">
+                        <button @click="markTaskDone(task)" class="w-full py-2.5 rounded-2xl bg-slate-200 hover:bg-indigo-100 text-slate-700 text-xs font-black transition-colors">
+                          🕒 MAIS TARDE
+                        </button>
+                      </template>
+                      <template x-if="task.status === 'pending' && task.temporal !== 'future'">
+                        <button @click="markTaskDone(task)" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-black shadow-md active:scale-95 transition-all">
+                          FIZ! ✅
+                        </button>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
         </div>
 
         <!-- 5. Vitrine de Recompensas -->
@@ -256,6 +277,12 @@ function filhoApp(initial) {
     timerRemaining: initial.timer ? initial.timer.remaining_seconds : 0,
     fiveMinAlertTimerId: null,
     expiredAlertTimerId: null,
+    periodGroups: [
+      { key: 'morning', label: 'Manhã', icon: '🌅' },
+      { key: 'afternoon', label: 'Tarde', icon: '☀️' },
+      { key: 'evening', label: 'Noite', icon: '🌙' },
+      { key: 'anytime', label: 'Bônus / Qualquer hora', icon: '⭐' },
+    ],
 
     init() {
       this.syncTimerFromState();
@@ -331,6 +358,10 @@ function filhoApp(initial) {
 
     currencyLabel(amount, cur = this.state.active_currency) {
       return Math.abs(amount) === 1 ? cur.name : (cur.plural || cur.name);
+    },
+
+    tasksByPeriod(periodKey) {
+      return this.sortedTasks().filter(t => t.period === periodKey);
     },
 
     sortedTasks() {
